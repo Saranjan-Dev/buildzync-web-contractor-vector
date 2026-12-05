@@ -88,7 +88,7 @@ export class ContractorShellComponent implements OnInit {
       startWith(null),
       map(() => this.resolveActiveRouteTitle(this.activatedRoute)),
     ),
-    { initialValue: 'Workspace' },
+    { initialValue: 'Company Workspace' },
   );
 
   readonly portalScopeLabel = computed(() =>
@@ -209,12 +209,12 @@ export class ContractorShellComponent implements OnInit {
     void this.router.navigate(['/contractor/notifications']);
   }
 
-  private resolveActiveRouteTitle(route: ActivatedRoute): string {
-    let cursor: ActivatedRoute | null = route;
+  private resolveActiveRouteTitle(route: ActivatedRoute | null | undefined): string {
+    let cursor: ActivatedRoute | null | undefined = route;
     while (cursor?.firstChild) {
       cursor = cursor.firstChild;
     }
-    const title = cursor?.snapshot.data['title'];
-    return typeof title === 'string' && title.length > 0 ? title : 'Workspace';
+    const title = cursor?.snapshot?.data?.['title'];
+    return typeof title === 'string' && title.length > 0 ? title : 'Company Workspace';
   }
 }

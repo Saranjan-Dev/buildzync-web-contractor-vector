@@ -3,14 +3,12 @@ import type {
   CreatePrivateProjectPayload,
   PrivateOwnerInvite,
   Project,
+  ProjectStatusHistoryItem,
   SendOwnerInvitePayload,
 } from '../../data/models';
 
 /**
  * Injectable Projects Portfolio contract aligned to BuildZync API v2.4.
- *
- * Swap `ProjectPortfolioStubService` for the .NET `ProjectPortfolioApiService` in `app.config.ts`
- * with a single provider line change.
  */
 export abstract class ProjectPortfolioService {
   /** GET /v1/contractor/projects */
@@ -18,6 +16,9 @@ export abstract class ProjectPortfolioService {
 
   /** GET /v1/contractor/projects/{projectId} */
   abstract getProjectById(projectId: string): Observable<Project>;
+
+  /** GET /v1/projects/{projectId}/status-history */
+  abstract getProjectStatusHistory(projectId: string): Observable<readonly ProjectStatusHistoryItem[]>;
 
   /** POST /v1/contractor/projects (contractor-initiated private draft) */
   abstract createPrivateProject(payload: CreatePrivateProjectPayload): Observable<Project>;

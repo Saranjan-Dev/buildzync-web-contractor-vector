@@ -267,6 +267,14 @@ export class AuthWorkspaceComponent implements OnInit {
       )
       .subscribe({
         next: (receipt) => {
+          if (!receipt.verificationRequired && this.session.isAuthenticated()) {
+            this.toast.success(
+              'Firm registered',
+              'Complete your company CIDA/BRN verification to unlock tenders.',
+            );
+            this.routePostAuth();
+            return;
+          }
           this.pendingEmail.set(receipt.email);
           this.activeMode.set('otp');
           this.infoMessage.set(

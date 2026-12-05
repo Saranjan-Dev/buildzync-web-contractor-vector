@@ -163,7 +163,7 @@ export class StatusBadgeComponent {
   readonly showDot = input<boolean>(true);
 
   readonly variant = computed<BadgeVariant>(() => {
-    const raw = this.status();
+    const raw = this.status() ?? '';
     if (GREEN_STATUSES.has(raw)) return 'green';
     if (AMBER_STATUSES.has(raw)) return 'amber';
     if (RED_STATUSES.has(raw)) return 'red';
@@ -173,12 +173,12 @@ export class StatusBadgeComponent {
   });
 
   readonly displayLabel = computed(() => {
-    const custom = this.customLabel().trim();
-    return custom.length > 0 ? custom : this.formatLabel(this.status());
+    const custom = (this.customLabel() ?? '').trim();
+    return custom.length > 0 ? custom : this.formatLabel(this.status() ?? '');
   });
 
   private formatLabel(value: string): string {
-    return value
+    return (value ?? '')
       .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
       .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
       .trim();

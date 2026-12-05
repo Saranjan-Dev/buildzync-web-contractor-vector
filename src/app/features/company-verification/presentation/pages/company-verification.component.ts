@@ -390,17 +390,17 @@ export class CompanyVerificationComponent implements OnInit {
 
   private hydrateProfileForm(org: Organisation): void {
     this.profileForm.patchValue({
-      legalName: org.legalName,
-      tradingName: org.tradingName,
-      businessRegNo: org.businessRegNo,
+      legalName: org.legalName ?? '',
+      tradingName: org.tradingName ?? '',
+      businessRegNo: org.businessRegNo ?? '',
       cidaGrade: org.cidaGrade || 'C4',
       headOfficeAddress: org.headOfficeAddress ?? '',
-      locationSummary: org.locationSummary,
-      experienceYears: org.experienceYears,
-      bio: org.bio,
+      locationSummary: org.locationSummary ?? '',
+      experienceYears: org.experienceYears ?? 0,
+      bio: org.bio ?? '',
     });
-    this.selectedCategories.set([...org.serviceCategories]);
-    this.selectedDistricts.set([...org.serviceDistricts]);
+    this.selectedCategories.set([...(org.serviceCategories ?? [])]);
+    this.selectedDistricts.set([...(org.serviceDistricts ?? [])]);
   }
 
   private buildProfilePayload(): CompanyProfileUpdateRequest {

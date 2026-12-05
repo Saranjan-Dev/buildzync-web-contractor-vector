@@ -6,6 +6,7 @@ import type {
   ForcePasswordChangeRequest,
   GoogleAttemptReceipt,
   GoogleExchangeRequest,
+  LocaleCode,
   OtpVerifyRequest,
   PasswordRecoveryCompleteRequest,
   PasswordRecoveryStartRequest,
@@ -14,13 +15,19 @@ import type {
   SignInRequest,
   StaffInviteValidationResult,
   SupervisorInviteAcceptRequest,
+  UserProfile,
 } from '../../data/models';
+
+export interface UpdateCurrentUserPayload {
+  readonly fullName?: string;
+  readonly phone?: string;
+  readonly address?: string;
+  readonly preferredLocale?: LocaleCode;
+  readonly profilePhotoUrl?: string;
+}
 
 /**
  * Injectable authentication contract aligned to BuildZync API v2.4.
- *
- * Swap `AuthStubService` for the .NET JWT `AuthApiService` in `app.config.ts`
- * with a single provider line change.
  */
 export abstract class AuthService {
   /** POST /v1/auth/login */
@@ -53,15 +60,24 @@ export abstract class AuthService {
     request: PasswordRecoveryCompleteRequest,
   ): Observable<CommandReceipt>;
 
-  /** POST /v1/auth/password/change */
+  /** POST /v1/auth/change-password */
   abstract completeForcePasswordChange(
     request: ForcePasswordChangeRequest,
   ): Observable<CommandReceipt>;
 
-  /** GET /v1/auth/staff-invites/{token} */
+  /** GET /v1/auth/me */
+  abstract getCurrentUser(): Observable<UserProfile>;
+
+  /** PATCH /v1/auth/me */
+  abstract updateCurrentUser(payload: UpdateCurrentUserPayload): Observable<UserProfile>;
+
+  /** Hydrate session state from stored token on app startup. */
+  abstract hydrateSession(): Observable<UserProfile | null>;
+
+  /** Validate staff invite token before acceptance. */
   abstract validateStaffInvite(token: string): Observable<StaffInviteValidationResult>;
 
-  /** POST /v1/auth/staff-invites/accept */
+  /** POST /v1/auth/supervisor-invitations/accept */
   abstract acceptStaffInvite(request: SupervisorInviteAcceptRequest): Observable<AuthResult>;
 
   /** POST /v1/auth/refresh */

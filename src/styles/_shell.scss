@@ -310,7 +310,9 @@
 }
 
 .bz-shell-content {
+  display: block;
   flex: 1;
+  min-width: 0;
   padding: var(--bz-space-6);
 }
 

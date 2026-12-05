@@ -226,5 +226,15 @@
         }
       </div>
     </div>
+  } @else {
+    <div class="bz-card">
+      <app-empty-state
+        icon="briefcase"
+        title="Client Directory Unavailable"
+        description="Unable to load linked project owners right now."
+        actionLabel="Retry"
+        (action)="loadClients()"
+      />
+    </div>
   }
 </section>

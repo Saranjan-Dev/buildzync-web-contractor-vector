@@ -100,10 +100,17 @@ export class StaffManagementComponent implements OnInit {
     this.loading.set(true);
     this.staffService.getStaffDirectory().subscribe({
       next: (data) => {
-        this.snapshot.set(data);
+        this.snapshot.set(
+          data ?? { invitations: [], assignments: [], availableProjects: [] },
+        );
         this.loading.set(false);
       },
       error: () => {
+        this.snapshot.set({
+          invitations: [],
+          assignments: [],
+          availableProjects: [],
+        });
         this.loading.set(false);
         this.toast.error('Load Failed', 'Unable to fetch staff directory.');
       },

@@ -108,12 +108,13 @@
           </a>
         </div>
 
-        @if (data.activeProjects.length === 0) {
+        @if (activeProjects().length === 0) {
           <app-empty-state
             icon="building"
             title="No Active Projects Yet"
             description="Accept a tender, confirm an agreement, or start a private contractor-initiated build."
             actionLabel="Go to Projects Portfolio"
+            (action)="goToProjects()"
           />
         } @else {
           <div class="bz-project-rows">
@@ -183,10 +184,10 @@
             <h2 class="bz-card-title">Immediate Action Queue</h2>
             <p class="bz-page-subtitle">Pending tenders, agreements &amp; closeout tasks.</p>
           </div>
-          <span class="bz-count-pill">{{ data.actionQueue.length }}</span>
+          <span class="bz-count-pill">{{ actionQueue().length }}</span>
         </div>
 
-        @if (data.actionQueue.length === 0) {
+        @if (actionQueue().length === 0) {
           <app-empty-state
             icon="check-circle"
             title="Queue Clear"
@@ -237,5 +238,15 @@
         }
       </div>
     </section>
+  } @else {
+    <div class="bz-card">
+      <app-empty-state
+        icon="building"
+        title="Dashboard Metrics Unavailable"
+        description="Could not load command metrics right now. Retry to refresh your workspace."
+        actionLabel="Retry"
+        (action)="loadDashboard()"
+      />
+    </div>
   }
 </section>

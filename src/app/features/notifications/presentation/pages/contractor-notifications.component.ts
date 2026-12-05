@@ -169,6 +169,9 @@ export class ContractorNotificationsComponent implements OnInit {
   }
 
   private loadNotifications(): void {
-    this.reportsService.getNotifications().subscribe((list) => this.items.set(list));
+    this.reportsService.getNotifications().subscribe({
+      next: (list) => this.items.set(list ?? []),
+      error: () => this.items.set([]),
+    });
   }
 }

@@ -257,6 +257,8 @@ export interface AiVaultUploadPayload {
   readonly title: string;
   readonly category: AiVaultCategory;
   readonly fileName: string;
+  readonly contentText?: string;
+  readonly fileUrl?: string;
 }
 
 export interface AiVaultQueryRequest {

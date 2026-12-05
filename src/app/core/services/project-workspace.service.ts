@@ -1,8 +1,8 @@
 import { Observable } from 'rxjs';
 import type {
   AddDocumentCommentPayload,
+  Agreement,
   ChatMessage,
-  CommandReceipt,
   CreateClaimPayload,
   CreateTaskPayload,
   DailySiteReport,
@@ -21,19 +21,55 @@ import type {
   VerifyExternalPaymentPayload,
 } from '../../data/models';
 
+export interface CreateMilestonePayload {
+  readonly title: string;
+  readonly description?: string;
+  readonly sequenceOrder?: number;
+  readonly weightPercentage: number;
+  readonly targetDate: string;
+  readonly plannedAmountLkr: number;
+}
+
+export interface UpdateMilestoneProgressPayload {
+  readonly progressPercentage: number;
+  readonly status?: string;
+  readonly revisedTargetDate?: string;
+  readonly progressNotes?: string;
+}
+
+export interface EstimateVariationPayload {
+  readonly costImpactLkr: number;
+  readonly daysImpact: number;
+  readonly lineItems?: readonly { description: string; costDeltaLkr: number }[];
+}
+
 /**
  * Injectable service contract for the Contractor Project Workspace (`CON-SCR-017..024`).
- * Swap `ProjectWorkspaceStubService` for an `HttpClient` implementation in `app.config.ts`.
  */
 export abstract class ProjectWorkspaceService {
   abstract getWorkspace(projectId: string): Observable<ProjectWorkspaceBundle>;
 
   abstract createTask(projectId: string, payload: CreateTaskPayload): Observable<ProjectTask>;
   abstract publishTaskToOwner(projectId: string, taskId: string): Observable<ProjectTask>;
+  abstract createMilestone(
+    projectId: string,
+    payload: CreateMilestonePayload,
+  ): Observable<Milestone>;
+  abstract updateMilestoneProgress(
+    projectId: string,
+    milestoneId: string,
+    payload: UpdateMilestoneProgressPayload,
+  ): Observable<Milestone>;
   abstract submitMilestoneForAcceptance(
     projectId: string,
     milestoneId: string,
   ): Observable<Milestone>;
+
+  abstract signAgreement(agreementId: string, signatoryName: string): Observable<Agreement>;
+  abstract returnAgreementForAmendment(
+    agreementId: string,
+    reason: string,
+  ): Observable<Agreement>;
 
   abstract reviewDailyReport(
     projectId: string,
@@ -48,10 +84,30 @@ export abstract class ProjectWorkspaceService {
     claimId: string,
     payload: VerifyExternalPaymentPayload,
   ): Observable<MilestoneClaim>;
+  abstract disputeClaim(
+    projectId: string,
+    claimId: string,
+    disputeReason: string,
+    paymentEventId?: string,
+  ): Observable<MilestoneClaim>;
 
   abstract proposeVariation(
     projectId: string,
     payload: ProposeVariationPayload,
+  ): Observable<VariationRequest>;
+  abstract estimateVariation(
+    projectId: string,
+    variationId: string,
+    payload: EstimateVariationPayload,
+  ): Observable<VariationRequest>;
+  abstract approveVariation(
+    projectId: string,
+    variationId: string,
+  ): Observable<VariationRequest>;
+  abstract rejectVariation(
+    projectId: string,
+    variationId: string,
+    rejectionReason: string,
   ): Observable<VariationRequest>;
   abstract submitVariationToOwner(
     projectId: string,

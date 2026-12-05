@@ -1,5 +1,11 @@
 export type LocaleCode = 'en' | 'ta' | 'si';
 
+export interface ApiFieldError {
+  field: string;
+  code: string;
+  message?: string;
+}
+
 export interface ApiProblemDetails {
   type?: string;
   title: string;
@@ -8,7 +14,9 @@ export interface ApiProblemDetails {
   instance?: string;
   traceId?: string;
   correlationId?: string;
+  errorCode?: string;
   errors?: Readonly<Record<string, readonly string[]>>;
+  fieldErrors?: readonly ApiFieldError[];
 }
 
 export interface ListEnvelope<T> {

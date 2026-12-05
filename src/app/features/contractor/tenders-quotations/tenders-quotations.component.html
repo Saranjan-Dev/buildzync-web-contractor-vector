@@ -34,6 +34,19 @@
     </div>
   </header>
 
+  @if (!session.isVerified()) {
+    <div class="bz-banner bz-banner--warning">
+      <app-bz-icon name="shield" [size]="18" />
+      <div style="flex: 1">
+        <strong>Company Verification Required for Tenders:</strong>
+        Your firm status is currently <strong>{{ session.verificationState() }}</strong>. Complete CIDA/BRN verification to receive Project Owner tender invitations and submit quotations.
+      </div>
+      <a class="bz-btn bz-btn-secondary bz-btn-sm" routerLink="/contractor/verification">
+        Open Verification
+      </a>
+    </div>
+  }
+
   @if (loading()) {
     <div class="bz-card">Loading incoming tenders and quotation history...</div>
   } @else {
@@ -74,7 +87,7 @@
                 <span>{{ bundle.invitation.projectCategory }}</span>
               </div>
               <div class="bz-inbox-card__foot">
-                <span>Closes {{ bundle.invitation.expiresAt.slice(0, 10) }}</span>
+                <span>Closes {{ (bundle.invitation.expiresAt || '').slice(0, 10) || 'TBD' }}</span>
                 @if (bundle.invitation.acknowledgedScopeVersion < bundle.invitation.scopeVersion) {
                   <span class="bz-addendum-pill">Addendum v{{ bundle.invitation.scopeVersion }}</span>
                 }
@@ -123,7 +136,7 @@
                 <strong>Scope Addendum v{{ bundle.invitation.scopeVersion }} Requires Acknowledgement</strong>
                 @for (note of bundle.invitation.addendumNotes; track note.version) {
                   <p class="bz-addendum-note">
-                    v{{ note.version }} ({{ note.issuedAt.slice(0, 10) }}): {{ note.note }}
+                    v{{ note.version }} ({{ (note.issuedAt || '').slice(0, 10) }}): {{ note.note }}
                   </p>
                 }
               </div>
@@ -169,15 +182,15 @@
             <div class="bz-meta-grid">
               <div>
                 <span class="bz-meta-label">Invited On</span>
-                <strong>{{ bundle.invitation.sentAt.slice(0, 10) }}</strong>
+                <strong>{{ (bundle.invitation.sentAt || '').slice(0, 10) || '—' }}</strong>
               </div>
               <div>
                 <span class="bz-meta-label">Submission Deadline</span>
-                <strong>{{ bundle.invitation.expiresAt.slice(0, 10) }}</strong>
+                <strong>{{ (bundle.invitation.expiresAt || '').slice(0, 10) || '—' }}</strong>
               </div>
               <div>
                 <span class="bz-meta-label">Award Window Closes</span>
-                <strong>{{ bundle.invitation.awardClosesAt.slice(0, 10) }}</strong>
+                <strong>{{ (bundle.invitation.awardClosesAt || '').slice(0, 10) || '—' }}</strong>
               </div>
               <div>
                 <span class="bz-meta-label">Required Quote Validity</span>

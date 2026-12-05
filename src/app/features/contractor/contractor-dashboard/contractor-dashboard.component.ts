@@ -1,6 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthSessionService } from '../../../core/services/auth-session.service';
 import { DashboardService } from '../../../core/services/dashboard.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -37,6 +37,7 @@ interface QuickLinkCard {
 export class ContractorDashboardComponent implements OnInit {
   private readonly dashboardService = inject(DashboardService);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
   readonly session = inject(AuthSessionService);
 
   readonly loading = signal<boolean>(true);
@@ -86,6 +87,9 @@ export class ContractorDashboardComponent implements OnInit {
     return state !== 'Verified';
   });
 
+  readonly activeProjects = computed(() => this.snapshot()?.activeProjects ?? []);
+  readonly actionQueue = computed(() => this.snapshot()?.actionQueue ?? []);
+
   ngOnInit(): void {
     this.loadDashboard();
   }
@@ -98,9 +102,29 @@ export class ContractorDashboardComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
+        this.snapshot.set({
+          verificationState: this.session.verificationState(),
+          kpis: {
+            activeProjectsCount: 0,
+            totalPortfolioValueLkr: 0,
+            openInvitationsCount: 0,
+            submittedQuotesCount: 0,
+            pendingAgreementsCount: 0,
+            activeStaffCount: 0,
+            openSiteIssuesCount: 0,
+            verifiedCashReceivedLkr: 0,
+          },
+          activeProjects: [],
+          actionQueue: [],
+          lastSyncedUtc: new Date().toISOString(),
+        });
         this.loading.set(false);
         this.toast.error('Dashboard Load Failed', 'Unable to load contractor command metrics.');
       },
     });
+  }
+
+  goToProjects(): void {
+    void this.router.navigate(['/contractor/projects']);
   }
 }

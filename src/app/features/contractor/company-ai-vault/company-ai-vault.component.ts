@@ -172,13 +172,21 @@ export class CompanyAiVaultComponent implements OnInit {
   }
 
   private refreshVault(): void {
-    this.vaultService.getVaultStatus().subscribe((s) => this.status.set(s));
+    this.vaultService.getVaultStatus().subscribe({
+      next: (s) => this.status.set(s),
+      error: () => {
+        // Vault status may be unavailable for unverified or empty orgs.
+      },
+    });
     this.vaultService.getDocuments().subscribe({
       next: (docs) => {
-        this.documents.set(docs);
+        this.documents.set(docs ?? []);
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: () => {
+        this.documents.set([]);
+        this.loading.set(false);
+      },
     });
   }
 }

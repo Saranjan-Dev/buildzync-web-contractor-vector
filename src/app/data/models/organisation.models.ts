@@ -57,6 +57,7 @@ export interface VerificationEvidenceFile {
   id?: string;
   docType: VerificationDocType | string;
   fileName: string;
+  fileUrl?: string;
   sizeBytes?: number;
   sizeLabel: string;
   mimeType?: string;

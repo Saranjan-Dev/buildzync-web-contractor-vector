@@ -1,9 +1,12 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
 import type { ContractorPortalRole } from '../../data/models';
 import { AuthSessionService } from '../services/auth-session.service';
+import { AuthService } from '../services/auth.service';
 
 const RESTRICTED_ALLOWED_PATHS = [
+  '/contractor/dashboard',
   '/contractor/verification',
   '/contractor/settings',
   '/contractor/notifications',
@@ -12,10 +15,12 @@ const RESTRICTED_ALLOWED_PATHS = [
 
 /**
  * Ensures the caller holds an active authenticated session and has cleared any
- * mandatory temporary-password reset requirement.
+ * mandatory temporary-password reset requirement. Hydrates the user profile if
+ * only a stored access token is present (e.g., on cold reload).
  */
 export const authGuard: CanActivateFn = (_route, state) => {
   const session = inject(AuthSessionService);
+  const authService = inject(AuthService);
   const router = inject(Router);
 
   if (!session.isAuthenticated()) {
@@ -28,6 +33,31 @@ export const authGuard: CanActivateFn = (_route, state) => {
     return router.createUrlTree(['/auth'], {
       queryParams: { mode: 'forcePasswordChange' },
     });
+  }
+
+  if (!session.currentUser() && session.getAccessToken()) {
+    return authService.hydrateSession().pipe(
+      map((user) => {
+        if (!user) {
+          return router.createUrlTree(['/auth'], {
+            queryParams: { mode: 'signin', returnUrl: state.url },
+          });
+        }
+        if (user.mustChangePassword) {
+          return router.createUrlTree(['/auth'], {
+            queryParams: { mode: 'forcePasswordChange' },
+          });
+        }
+        return true;
+      }),
+      catchError(() =>
+        of(
+          router.createUrlTree(['/auth'], {
+            queryParams: { mode: 'signin', returnUrl: state.url },
+          }),
+        ),
+      ),
+    );
   }
 
   return true;

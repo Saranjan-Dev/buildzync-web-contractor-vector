@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AuthSessionService } from '../../../core/services/auth-session.service';
 import { TenderQuotationService } from '../../../core/services/tender-quotation.service';
 import { ToastService } from '../../../core/services/toast.service';
 import type {
@@ -44,6 +45,7 @@ export class TendersQuotationsComponent implements OnInit {
   private readonly tenderService = inject(TenderQuotationService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
+  readonly session = inject(AuthSessionService);
 
   readonly loading = signal<boolean>(true);
   readonly saving = signal<boolean>(false);
@@ -76,21 +78,21 @@ export class TendersQuotationsComponent implements OnInit {
   readonly filteredBundles = computed(() => {
     const typeFilter = this.filter();
     const q = this.searchQuery().trim().toLowerCase();
-    return this.bundles().filter((b) => {
+    return (this.bundles() ?? []).filter((b) => {
       if (typeFilter === 'TENDER' && b.invitation.isDirectRequest) return false;
       if (typeFilter === 'DIRECT' && !b.invitation.isDirectRequest) return false;
       if (!q) return true;
       return (
-        b.invitation.projectTitle.toLowerCase().includes(q) ||
-        b.invitation.projectDistrict.toLowerCase().includes(q) ||
-        b.invitation.projectCategory.toLowerCase().includes(q)
+        (b.invitation.projectTitle ?? '').toLowerCase().includes(q) ||
+        (b.invitation.projectDistrict ?? '').toLowerCase().includes(q) ||
+        (b.invitation.projectCategory ?? '').toLowerCase().includes(q)
       );
     });
   });
 
   readonly selectedBundle = computed<TenderWorkspaceBundle | null>(() => {
     const id = this.selectedInvitationId();
-    const all = this.bundles();
+    const all = this.bundles() ?? [];
     return all.find((b) => b.invitation.id === id) ?? all[0] ?? null;
   });
 
@@ -135,16 +137,19 @@ export class TendersQuotationsComponent implements OnInit {
     this.loading.set(true);
     this.tenderService.getTenderBundles().subscribe({
       next: (data) => {
-        this.bundles.set(data);
+        const safeData = data ?? [];
+        this.bundles.set(safeData);
         const targetId =
-          preferredInvitationId && data.some((b) => b.invitation.id === preferredInvitationId)
+          preferredInvitationId && safeData.some((b) => b.invitation.id === preferredInvitationId)
             ? preferredInvitationId
-            : data[0]?.invitation.id ?? '';
+            : safeData[0]?.invitation.id ?? '';
         this.selectedInvitationId.set(targetId);
         this.loading.set(false);
         this.syncComposerFromSelection();
       },
       error: () => {
+        this.bundles.set([]);
+        this.selectedInvitationId.set('');
         this.loading.set(false);
         this.toast.error('Load Failed', 'Could not fetch tender invitations.');
       },

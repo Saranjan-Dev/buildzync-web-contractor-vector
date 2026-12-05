@@ -120,10 +120,31 @@ export class ReportsSettingsComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.reportsService.getSettingsSnapshot().subscribe((snap) => this.hydrateSettings(snap));
+    this.reportsService.getSettingsSnapshot().subscribe({
+      next: (snap) => this.hydrateSettings(snap),
+      error: () => {
+        this.toast.error('Settings Load Failed', 'Unable to fetch account settings.');
+      },
+    });
     if (this.isPm()) {
-      this.reportsService.getPortfolioReport().subscribe((rep) => this.reportSnapshot.set(rep));
-      this.reportsService.getAuditLogs().subscribe((logs) => this.auditLogs.set(logs));
+      this.reportsService.getPortfolioReport().subscribe({
+        next: (rep) => this.reportSnapshot.set(rep),
+        error: () => {
+          this.reportSnapshot.set({
+            totalContractValueLkr: 0,
+            totalVerifiedCashLkr: 0,
+            totalPendingClaimsLkr: 0,
+            averagePhysicalProgress: 0,
+            activeProjectsCount: 0,
+            completedProjectsCount: 0,
+            rows: [],
+          });
+        },
+      });
+      this.reportsService.getAuditLogs().subscribe({
+        next: (logs) => this.auditLogs.set(logs ?? []),
+        error: () => this.auditLogs.set([]),
+      });
     }
   }
 

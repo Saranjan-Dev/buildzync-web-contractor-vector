@@ -92,7 +92,7 @@
                     </div>
                   </td>
                   <td><app-status-badge [status]="inv.status" /></td>
-                  <td>{{ inv.expiresAt.slice(0, 10) }}</td>
+                  <td>{{ (inv.expiresAt || '').slice(0, 10) || '—' }}</td>
                   <td style="text-align: right">
                     <div class="bz-row-actions">
                       <button
@@ -260,6 +260,16 @@
         </div>
       }
     </article>
+  } @else {
+    <div class="bz-card">
+      <app-empty-state
+        icon="users"
+        title="Staff Directory Unavailable"
+        description="Unable to load team members right now."
+        actionLabel="Retry"
+        (action)="loadStaff()"
+      />
+    </div>
   }
 </section>
 

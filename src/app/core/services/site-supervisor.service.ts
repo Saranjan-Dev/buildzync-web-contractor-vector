@@ -31,6 +31,12 @@ export abstract class SiteSupervisorService {
     taskId: string,
     payload: SupervisorTaskUpdatePayload,
   ): Observable<ProjectTask>;
+  abstract rectifyTask(
+    projectId: string,
+    taskId: string,
+    notes: string,
+    evidencePhotos?: readonly string[],
+  ): Observable<ProjectTask>;
 
   abstract getWorkforce(projectId: string): Observable<readonly SupervisorWorkforceItem[]>;
   abstract getAttendance(
@@ -42,9 +48,24 @@ export abstract class SiteSupervisorService {
     date: string,
     entries: readonly SupervisorAttendanceEntryPayload[],
   ): Observable<CommandReceipt>;
+  abstract recordMuster(
+    projectId: string,
+    date: string,
+    headcount: number,
+    notes?: string,
+  ): Observable<AttendanceRecord>;
+  abstract verifyAttendance(
+    projectId: string,
+    attendanceLogId: string,
+  ): Observable<AttendanceRecord>;
 
   abstract getDailyReports(projectId?: string): Observable<readonly DailySiteReport[]>;
   abstract submitDailyReport(payload: SupervisorDailyReportPayload): Observable<DailySiteReport>;
+  abstract publishDailyReport(
+    projectId: string,
+    reportId: string,
+    pmReviewNotes?: string,
+  ): Observable<DailySiteReport>;
 
   abstract getOpenPurchaseOrders(
     projectId?: string,

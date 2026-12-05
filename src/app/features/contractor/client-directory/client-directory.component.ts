@@ -72,11 +72,24 @@ export class ClientDirectoryComponent implements OnInit {
     this.loading.set(true);
     this.clientService.getClientDirectory().subscribe({
       next: (data) => {
-        this.snapshot.set(data);
-        this.selectedClientId.set(data.clients[0]?.id ?? '');
+        const safeData = data ?? {
+          verifiedClientsCount: 0,
+          activeClientSitesCount: 0,
+          completedHandedOverCount: 0,
+          clients: [],
+        };
+        this.snapshot.set(safeData);
+        this.selectedClientId.set(safeData.clients[0]?.id ?? '');
         this.loading.set(false);
       },
       error: () => {
+        this.snapshot.set({
+          verifiedClientsCount: 0,
+          activeClientSitesCount: 0,
+          completedHandedOverCount: 0,
+          clients: [],
+        });
+        this.selectedClientId.set('');
         this.loading.set(false);
         this.toast.error('Load Failed', 'Unable to fetch client directory.');
       },

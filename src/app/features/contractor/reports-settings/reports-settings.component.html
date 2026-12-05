@@ -88,11 +88,23 @@
                     />
                   </td>
                 </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6">
+                    <app-empty-state
+                      icon="file-text"
+                      title="No Portfolio Projects Yet"
+                      description="Awarded and active construction projects will summarize here."
+                    />
+                  </td>
+                </tr>
               }
             </tbody>
           </table>
         </div>
       </section>
+    } @else {
+      <div class="bz-card">Loading portfolio summary...</div>
     }
   }
 
@@ -274,6 +286,8 @@
           </section>
         </div>
       }
+    } @else {
+      <div class="bz-card">Loading account and company settings...</div>
     }
   }
 }

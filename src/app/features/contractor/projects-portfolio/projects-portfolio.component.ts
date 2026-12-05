@@ -64,7 +64,7 @@ export class ProjectsPortfolioComponent implements OnInit {
   readonly filteredProjects = computed(() => {
     const f = this.filter();
     const q = this.searchQuery().trim().toLowerCase();
-    return this.projects().filter((p) => {
+    return (this.projects() ?? []).filter((p) => {
       if (f === 'ACTIVE' && p.status !== 'Active') return false;
       if (f === 'DRAFT' && p.status !== 'DraftPrivate' && p.status !== 'OwnerInvitationSent') {
         return false;
@@ -73,28 +73,28 @@ export class ProjectsPortfolioComponent implements OnInit {
       if (f === 'COMPLETED' && p.status !== 'Completed') return false;
       if (!q) return true;
       return (
-        p.title.toLowerCase().includes(q) ||
-        p.district.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
+        (p.title ?? '').toLowerCase().includes(q) ||
+        (p.district ?? '').toLowerCase().includes(q) ||
+        (p.category ?? '').toLowerCase().includes(q) ||
         (p.ownerName?.toLowerCase().includes(q) ?? false)
       );
     });
   });
 
   readonly activeCount = computed(
-    () => this.projects().filter((p) => p.status === 'Active').length,
+    () => (this.projects() ?? []).filter((p) => p.status === 'Active').length,
   );
   readonly draftCount = computed(
     () =>
-      this.projects().filter(
+      (this.projects() ?? []).filter(
         (p) => p.status === 'DraftPrivate' || p.status === 'OwnerInvitationSent',
       ).length,
   );
   readonly handoverCount = computed(
-    () => this.projects().filter((p) => p.status === 'HandoverPending').length,
+    () => (this.projects() ?? []).filter((p) => p.status === 'HandoverPending').length,
   );
   readonly completedCount = computed(
-    () => this.projects().filter((p) => p.status === 'Completed').length,
+    () => (this.projects() ?? []).filter((p) => p.status === 'Completed').length,
   );
 
   ngOnInit(): void {
@@ -105,17 +105,19 @@ export class ProjectsPortfolioComponent implements OnInit {
     this.loading.set(true);
     this.portfolioService.getProjects().subscribe({
       next: (data) => {
-        this.projects.set(data);
+        this.projects.set(data ?? []);
         this.loading.set(false);
       },
       error: () => {
+        this.projects.set([]);
         this.loading.set(false);
         this.toast.error('Load Failed', 'Could not retrieve projects portfolio.');
       },
     });
 
     this.portfolioService.getOwnerInvites().subscribe({
-      next: (invites) => this.ownerInvites.set(invites),
+      next: (invites) => this.ownerInvites.set(invites ?? []),
+      error: () => this.ownerInvites.set([]),
     });
   }
 
