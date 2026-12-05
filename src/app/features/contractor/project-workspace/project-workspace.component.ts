@@ -24,10 +24,13 @@ import {
   StatusBadgeComponent,
 } from '../../../shared/components';
 import { WorkspaceClaimsTabComponent } from './tabs/workspace-claims-tab.component';
+import { WorkspaceCostingTabComponent } from './tabs/workspace-costing-tab.component';
+import { WorkspaceDecisionsTabComponent } from './tabs/workspace-decisions-tab.component';
 import { WorkspaceDocumentsTabComponent } from './tabs/workspace-documents-tab.component';
 import { WorkspaceHandoverTabComponent } from './tabs/workspace-handover-tab.component';
 import { WorkspaceMilestonesTabComponent } from './tabs/workspace-milestones-tab.component';
 import { WorkspaceOverviewTabComponent } from './tabs/workspace-overview-tab.component';
+import { WorkspaceProcurementTabComponent } from './tabs/workspace-procurement-tab.component';
 import { WorkspaceVariationsTabComponent } from './tabs/workspace-variations-tab.component';
 
 interface WorkspaceTabDef {
@@ -39,6 +42,9 @@ interface WorkspaceTabDef {
 const WORKSPACE_TABS: readonly WorkspaceTabDef[] = [
   { key: 'overview', label: 'Overview & Logs', pmOnly: false },
   { key: 'milestones', label: 'Milestones & Progress', pmOnly: false },
+  { key: 'procurement', label: 'Procurement', pmOnly: false },
+  { key: 'costing', label: 'Internal Costing', pmOnly: true },
+  { key: 'decisions', label: 'Finish Decisions', pmOnly: true },
   { key: 'claims', label: 'Claims & Payments', pmOnly: true },
   { key: 'variations', label: 'Variations', pmOnly: true },
   { key: 'documents', label: 'Documents & Drawings', pmOnly: false },
@@ -57,6 +63,9 @@ const WORKSPACE_TABS: readonly WorkspaceTabDef[] = [
     EmptyStateComponent,
     WorkspaceOverviewTabComponent,
     WorkspaceMilestonesTabComponent,
+    WorkspaceProcurementTabComponent,
+    WorkspaceCostingTabComponent,
+    WorkspaceDecisionsTabComponent,
     WorkspaceClaimsTabComponent,
     WorkspaceVariationsTabComponent,
     WorkspaceDocumentsTabComponent,
@@ -391,6 +400,12 @@ export class ProjectWorkspaceComponent implements OnInit {
     let candidate: WorkspaceTabKey = 'overview';
     if (value === 'milestones' || value === 'siteops' || value === 'progress') {
       candidate = 'milestones';
+    } else if (value === 'procurement' || value === 'materials' || value === 'vendors') {
+      candidate = 'procurement';
+    } else if (value === 'costing' || value === 'cost-plan' || value === 'expenses') {
+      candidate = 'costing';
+    } else if (value === 'decisions' || value === 'finishes') {
+      candidate = 'decisions';
     } else if (value === 'claims' || value === 'finance') {
       candidate = 'claims';
     } else if (value === 'variations') {
@@ -401,7 +416,13 @@ export class ProjectWorkspaceComponent implements OnInit {
       candidate = 'handover';
     }
 
-    if (!this.isPm() && (candidate === 'claims' || candidate === 'variations')) {
+    if (
+      !this.isPm() &&
+      (candidate === 'claims' ||
+        candidate === 'variations' ||
+        candidate === 'costing' ||
+        candidate === 'decisions')
+    ) {
       return 'overview';
     }
     return candidate;

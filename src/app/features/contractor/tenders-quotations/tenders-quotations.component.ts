@@ -6,6 +6,7 @@ import { AuthSessionService } from '../../../core/services/auth-session.service'
 import { TenderQuotationService } from '../../../core/services/tender-quotation.service';
 import { ToastService } from '../../../core/services/toast.service';
 import type {
+  AiBoqDraftResult,
   Quotation,
   QuotationLineItem,
   TenderDeclinePayload,
@@ -16,6 +17,7 @@ import {
   EmptyStateComponent,
   StatusBadgeComponent,
 } from '../../../shared/components';
+import { AiBoqDraftPanelComponent } from './ai-boq-draft-panel.component';
 
 type TenderFilter = 'ALL' | 'TENDER' | 'DIRECT';
 
@@ -36,6 +38,7 @@ interface EditableLineItem {
     BzIconComponent,
     StatusBadgeComponent,
     EmptyStateComponent,
+    AiBoqDraftPanelComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tenders-quotations.component.html',
@@ -61,6 +64,7 @@ export class TendersQuotationsComponent implements OnInit {
 
   // Quotation composer state
   readonly composerOpen = signal<boolean>(false);
+  readonly aiBoqPanelOpen = signal<boolean>(false);
   readonly revisingQuotationId = signal<string | null>(null);
   readonly durationDays = signal<number>(180);
   readonly validityDays = signal<number>(30);
@@ -161,6 +165,7 @@ export class TendersQuotationsComponent implements OnInit {
     this.declinePanelOpen.set(false);
     this.returnAgreementOpen.set(false);
     this.composerOpen.set(false);
+    this.aiBoqPanelOpen.set(false);
     this.revisingQuotationId.set(null);
     this.syncComposerFromSelection();
   }
@@ -293,6 +298,37 @@ export class TendersQuotationsComponent implements OnInit {
   updateLineField(id: string, field: keyof Omit<EditableLineItem, 'id'>, value: string): void {
     this.editableLines.update((lines) =>
       lines.map((line) => (line.id === id ? { ...line, [field]: value } : line)),
+    );
+  }
+
+  onApplyAiBoqDraft(draft: AiBoqDraftResult): void {
+    const lines = draft.lineItems ?? [];
+    if (lines.length === 0) {
+      this.toast.warning('Empty Draft', 'The AI BOQ draft contained no line items.');
+      return;
+    }
+
+    this.editableLines.set(
+      lines.map((li, idx) => ({
+        id: `ai_${Date.now()}_${idx}`,
+        title: `${li.itemCode ? li.itemCode + ' — ' : ''}${li.stage || li.description}`.trim(),
+        description: `${li.description} (${li.quantity} ${li.unit})`.trim(),
+        amountText:
+          li.isUnpriced || li.amountLkr === null ? '' : String(Math.round(li.amountLkr)),
+      })),
+    );
+    this.durationDays.set(Math.max(30, (draft.recommendedDurationMonths || 6) * 30));
+    if ((draft.inclusions ?? []).length > 0) {
+      this.inclusionsText.set(draft.inclusions.join('\n'));
+    }
+    if ((draft.exclusions ?? []).length > 0) {
+      this.exclusionsText.set(draft.exclusions.join('\n'));
+    }
+    this.aiBoqPanelOpen.set(false);
+    this.composerOpen.set(true);
+    this.toast.info(
+      'AI BOQ Draft Applied',
+      'Review and adjust all AI-proposed rates before saving or submitting.',
     );
   }
 

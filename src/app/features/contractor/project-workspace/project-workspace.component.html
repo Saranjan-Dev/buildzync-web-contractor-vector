@@ -78,6 +78,25 @@
             (submitMilestone)="onSubmitMilestone($event)"
           />
         }
+        @case ('procurement') {
+          <app-workspace-procurement-tab
+            [projectId]="data.project.id"
+            [isPm]="isPm()"
+          />
+        }
+        @case ('costing') {
+          @if (isPm()) {
+            <app-workspace-costing-tab
+              [projectId]="data.project.id"
+              [milestones]="data.milestones"
+            />
+          }
+        }
+        @case ('decisions') {
+          @if (isPm()) {
+            <app-workspace-decisions-tab [projectId]="data.project.id" />
+          }
+        }
         @case ('claims') {
           @if (isPm()) {
             <app-workspace-claims-tab

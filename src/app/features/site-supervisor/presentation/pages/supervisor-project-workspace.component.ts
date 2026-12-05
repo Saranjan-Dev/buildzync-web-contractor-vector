@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { SiteSupervisorService } from '../../../../core/services/site-supervisor.service';
 import type { SupervisorSiteSummary, SupervisorTabKey } from '../../../../data/models';
 import { BzIconComponent, StatusBadgeComponent } from '../../../../shared/components';
+import { WorkspaceProcurementTabComponent } from '../../../contractor/project-workspace/tabs/workspace-procurement-tab.component';
 import { SupervisorAttendanceComponent } from './supervisor-attendance.component';
 import { SupervisorDailyReportsComponent } from './supervisor-daily-reports.component';
 import { SupervisorDrawingsViewComponent } from './supervisor-drawings.component';
@@ -14,6 +15,7 @@ const SUPERVISOR_TABS: readonly { key: SupervisorTabKey; label: string }[] = [
   { key: 'tasks', label: 'Tasks' },
   { key: 'attendance', label: 'Attendance' },
   { key: 'reports', label: 'Daily Reports' },
+  { key: 'materials', label: 'Material Requests' },
   { key: 'receipts', label: 'Gate Receipts' },
   { key: 'drawings', label: 'Drawings' },
   { key: 'chat', label: 'Team Chat' },
@@ -29,6 +31,7 @@ const SUPERVISOR_TABS: readonly { key: SupervisorTabKey; label: string }[] = [
     SupervisorTasksComponent,
     SupervisorAttendanceComponent,
     SupervisorDailyReportsComponent,
+    WorkspaceProcurementTabComponent,
     SupervisorGateReceiptsComponent,
     SupervisorDrawingsViewComponent,
     SupervisorTeamChatComponent,
@@ -83,6 +86,9 @@ const SUPERVISOR_TABS: readonly { key: SupervisorTabKey; label: string }[] = [
           }
           @case ('reports') {
             <app-supervisor-daily-reports [scopedProjectId]="projectId()" />
+          }
+          @case ('materials') {
+            <app-workspace-procurement-tab [projectId]="projectId()" [isPm]="false" />
           }
           @case ('receipts') {
             <app-supervisor-gate-receipts [scopedProjectId]="projectId()" />

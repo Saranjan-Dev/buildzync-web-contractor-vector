@@ -385,6 +385,14 @@
                   </p>
                 </div>
                 <div class="bz-quote-header-actions">
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-secondary bz-btn-sm"
+                    (click)="aiBoqPanelOpen.set(!aiBoqPanelOpen())"
+                  >
+                    <app-bz-icon name="sparkles" [size]="15" />
+                    <span>{{ aiBoqPanelOpen() ? 'Close AI BOQ Draft' : 'AI BOQ Draft' }}</span>
+                  </button>
                   @if (!composerOpen()) {
                     @if (latestQuotation(); as q) {
                       @if (q.status === 'Draft') {
@@ -405,6 +413,18 @@
                   }
                 </div>
               </div>
+
+              @if (aiBoqPanelOpen()) {
+                <app-ai-boq-draft-panel
+                  [projectId]="bundle.invitation.projectId"
+                  [tenderId]="bundle.invitation.id"
+                  [projectTitle]="bundle.invitation.projectTitle"
+                  [projectCategory]="bundle.invitation.projectCategory"
+                  [district]="bundle.invitation.projectDistrict"
+                  (applyDraft)="onApplyAiBoqDraft($event)"
+                  (closePanel)="aiBoqPanelOpen.set(false)"
+                />
+              }
 
               @if (composerOpen()) {
                 <div class="bz-composer">

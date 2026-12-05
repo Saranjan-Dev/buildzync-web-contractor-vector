@@ -25,6 +25,9 @@ import type {
 export type WorkspaceTabKey =
   | 'overview'
   | 'milestones'
+  | 'procurement'
+  | 'costing'
+  | 'decisions'
   | 'claims'
   | 'variations'
   | 'documents'
@@ -116,6 +119,7 @@ export type SupervisorTabKey =
   | 'tasks'
   | 'attendance'
   | 'reports'
+  | 'materials'
   | 'receipts'
   | 'drawings'
   | 'chat';
@@ -197,6 +201,9 @@ export interface SupervisorDailyReportPayload {
   readonly weatherSummary: string;
   readonly workSummary: string;
   readonly blockers: string;
+  readonly crewCount?: number;
+  readonly materialUsageNotes?: string;
+  readonly safetyNotes?: string;
   readonly photoFileName?: string;
 }
 

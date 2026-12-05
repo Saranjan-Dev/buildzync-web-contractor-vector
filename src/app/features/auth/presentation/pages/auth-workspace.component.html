@@ -405,10 +405,18 @@
               [disabled]="isSubmitting()"
             >
               @if (isSubmitting()) {
-                <span>Sending reset link...</span>
+                <span>Sending recovery token...</span>
               } @else {
                 <span>Send Recovery Instructions</span>
               }
+            </button>
+
+            <button
+              type="button"
+              [class]="recoveryRequested() ? 'bz-btn bz-btn-primary bz-auth-submit' : 'bz-btn bz-btn-secondary bz-auth-submit'"
+              (click)="switchMode('reset')"
+            >
+              Have a Recovery Token? Reset Password
             </button>
 
             <button
@@ -418,6 +426,95 @@
             >
               Back to Sign In
             </button>
+          </form>
+        }
+
+        @case ('reset') {
+          <form
+            class="bz-auth-form"
+            [formGroup]="resetPasswordForm"
+            (ngSubmit)="submitRecoveryComplete()"
+            novalidate
+          >
+            <div class="bz-field">
+              <label class="bz-label" for="reset-token">Recovery Token *</label>
+              <input
+                id="reset-token"
+                type="text"
+                class="bz-input"
+                formControlName="token"
+                placeholder="Paste your password recovery token"
+                autocomplete="one-time-code"
+              />
+              @if (resetPasswordForm.controls.token.touched && resetPasswordForm.controls.token.invalid) {
+                <span class="bz-field-error">Enter the password recovery token sent to your email.</span>
+              }
+            </div>
+
+            <div class="bz-field">
+              <label class="bz-label" for="reset-new">New Password *</label>
+              <input
+                id="reset-new"
+                type="password"
+                class="bz-input"
+                formControlName="password"
+                placeholder="Minimum 8 characters"
+                autocomplete="new-password"
+              />
+              @if (
+                resetPasswordForm.controls.password.touched &&
+                resetPasswordForm.controls.password.invalid
+              ) {
+                <span class="bz-field-error">New password must be at least 8 characters.</span>
+              }
+            </div>
+
+            <div class="bz-field">
+              <label class="bz-label" for="reset-confirm">Confirm New Password *</label>
+              <input
+                id="reset-confirm"
+                type="password"
+                class="bz-input"
+                formControlName="confirmPassword"
+                placeholder="Re-enter new password"
+                autocomplete="new-password"
+              />
+              @if (
+                resetPasswordForm.controls.confirmPassword.touched &&
+                resetPasswordForm.hasError('passwordMismatch')
+              ) {
+                <span class="bz-field-error">Passwords do not match.</span>
+              }
+            </div>
+
+            <button
+              type="submit"
+              class="bz-btn bz-btn-primary bz-auth-submit"
+              [disabled]="isSubmitting()"
+            >
+              @if (isSubmitting()) {
+                <span>Resetting password...</span>
+              } @else {
+                <span>Reset Password</span>
+              }
+            </button>
+
+            <div class="bz-auth-inline-actions">
+              <button
+                type="button"
+                class="bz-btn bz-btn-ghost bz-btn-sm"
+                (click)="switchMode('recovery')"
+              >
+                Request Recovery Token
+              </button>
+              <button
+                type="button"
+                class="bz-btn bz-btn-ghost bz-btn-sm"
+                (click)="switchMode('signin')"
+              >
+                Back to Sign In
+              </button>
+            </div>
           </form>
         }
 

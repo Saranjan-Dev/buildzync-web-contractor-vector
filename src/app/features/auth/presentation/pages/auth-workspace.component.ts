@@ -30,6 +30,7 @@ export type AuthMode =
   | 'register'
   | 'otp'
   | 'recovery'
+  | 'reset'
   | 'forcePasswordChange'
   | 'staffInvite';
 
@@ -70,6 +71,7 @@ export class AuthWorkspaceComponent implements OnInit {
 
   readonly pendingEmail = signal<string>('');
   readonly otpCooldown = signal<number>(0);
+  readonly recoveryRequested = signal<boolean>(false);
 
   readonly inviteLoading = signal<boolean>(false);
   readonly inviteValidation = signal<StaffInviteValidationResult | null>(null);
@@ -118,6 +120,15 @@ export class AuthWorkspaceComponent implements OnInit {
     email: ['', [Validators.required, Validators.email]],
   });
 
+  readonly resetPasswordForm = this.fb.nonNullable.group(
+    {
+      token: ['', [Validators.required, Validators.minLength(4)]],
+      password: ['', [Validators.required, Validators.minLength(8)]],
+      confirmPassword: ['', [Validators.required]],
+    },
+    { validators: [passwordMatchValidator] },
+  );
+
   readonly forcePasswordForm = this.fb.nonNullable.group(
     {
       currentPassword: ['', [Validators.required]],
@@ -145,6 +156,8 @@ export class AuthWorkspaceComponent implements OnInit {
         return 'Verify Work Email';
       case 'recovery':
         return 'Reset Account Password';
+      case 'reset':
+        return 'Complete Password Reset';
       case 'forcePasswordChange':
         return 'Set Your Permanent Password';
       case 'staffInvite':
@@ -161,7 +174,9 @@ export class AuthWorkspaceComponent implements OnInit {
       case 'otp':
         return `Enter the 6-digit verification code sent to ${this.pendingEmail() || 'your work email'}.`;
       case 'recovery':
-        return 'Enter your registered work email to receive a password reset link.';
+        return 'Enter your registered work email to receive a password recovery token.';
+      case 'reset':
+        return 'Paste your recovery token and choose a strong new password (minimum 8 characters).';
       case 'forcePasswordChange':
         return 'Replace your temporary password before entering your assigned workspace.';
       case 'staffInvite':
@@ -185,6 +200,12 @@ export class AuthWorkspaceComponent implements OnInit {
         return;
       }
       const modeParam = query.get('mode') || this.mode();
+      const recoveryTokenParam = query.get('token');
+      if (recoveryTokenParam && (!modeParam || modeParam === 'reset' || modeParam === 'recovery')) {
+        this.resetPasswordForm.controls.token.setValue(recoveryTokenParam);
+        this.setMode('reset', false);
+        return;
+      }
       this.setMode(this.normalizeMode(modeParam), false);
     });
   }
@@ -354,11 +375,49 @@ export class AuthWorkspaceComponent implements OnInit {
       )
       .subscribe({
         next: (receipt) => {
+          this.recoveryRequested.set(true);
           this.infoMessage.set(
             receipt.message ?? 'If an account matches this email, recovery instructions were sent.',
           );
         },
         error: (err: unknown) => this.handleError(err, 'Unable to start password recovery.'),
+      });
+  }
+
+  submitRecoveryComplete(): void {
+    this.clearMessages();
+    if (this.resetPasswordForm.invalid) {
+      this.resetPasswordForm.markAllAsTouched();
+      return;
+    }
+
+    this.isSubmitting.set(true);
+    const v = this.resetPasswordForm.getRawValue();
+
+    this.authService
+      .completePasswordRecovery({
+        token: v.token.trim(),
+        newPassword: v.password,
+      })
+      .pipe(
+        finalize(() => this.isSubmitting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: () => {
+          this.resetPasswordForm.reset({ token: '', password: '', confirmPassword: '' });
+          this.recoveryRequested.set(false);
+          this.toast.success(
+            'Password reset complete',
+            'Your password has been updated and active sessions were revoked.',
+          );
+          this.setMode('signin', true);
+          this.infoMessage.set(
+            'Your password has been reset and previous sessions were revoked. Sign in with your new password.',
+          );
+        },
+        error: (err: unknown) =>
+          this.handleError(err, 'Unable to complete password reset. Check your recovery token.'),
       });
   }
 
@@ -511,6 +570,7 @@ export class AuthWorkspaceComponent implements OnInit {
       case 'register':
       case 'otp':
       case 'recovery':
+      case 'reset':
       case 'forcePasswordChange':
         return raw;
       default:

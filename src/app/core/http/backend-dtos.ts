@@ -977,3 +977,314 @@ export interface BackendAiVaultQueryResponse {
   readonly tokensUsed: number;
   readonly generatedAt: string;
 }
+
+/* ==========================================================================
+   Phase-2 DTOs: Auth Recovery, Procurement, Costing, Decisions, Execution AI
+   ========================================================================== */
+
+export interface BackendRecoveryStartResponse {
+  readonly accepted: boolean;
+  readonly message: string;
+  readonly timestampUtc: string;
+}
+
+export interface BackendVendorResponse {
+  readonly id: string;
+  readonly organisationId: string;
+  readonly name: string;
+  readonly contactPerson: string | null;
+  readonly phone: string;
+  readonly email: string | null;
+  readonly category: string;
+  readonly address: string | null;
+  readonly taxRegNo: string | null;
+  readonly notes: string | null;
+  readonly isActive: boolean;
+  readonly rowVersion: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface BackendMaterialRequestResponse {
+  readonly id: string;
+  readonly projectId: string;
+  readonly requestCode: string;
+  readonly materialName: string;
+  readonly specification: string | null;
+  readonly quantity: number;
+  readonly unit: string;
+  readonly needByDate: string | null;
+  readonly taskId: string | null;
+  readonly linkedDecisionId: string | null;
+  readonly status: string;
+  readonly notes: string | null;
+  readonly requestedByUserId: string;
+  readonly reviewedByPmUserId: string | null;
+  readonly reviewedAt: string | null;
+  readonly reviewNotes: string | null;
+  readonly rejectionReason: string | null;
+  readonly rowVersion: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface BackendPurchaseOrderLineResponse {
+  readonly id: string;
+  readonly description: string;
+  readonly unit: string;
+  readonly quantity: number;
+  readonly deliveredQuantity: number;
+  readonly unitPriceMinorUnits: MinorUnitsJson;
+  readonly lineTotalMinorUnits: MinorUnitsJson;
+  readonly sortOrder: number;
+}
+
+export interface BackendPurchaseOrderDetailResponse {
+  readonly id: string;
+  readonly projectId: string;
+  readonly organisationId: string;
+  readonly vendorId: string;
+  readonly vendorName: string;
+  readonly materialRequestId: string | null;
+  readonly poNumber: string;
+  readonly status: string;
+  readonly currency: string;
+  readonly subtotalMinorUnits: MinorUnitsJson;
+  readonly taxMinorUnits: MinorUnitsJson;
+  readonly totalMinorUnits: MinorUnitsJson;
+  readonly expectedDeliveryDate: string | null;
+  readonly deliveryAddress: string | null;
+  readonly notes: string | null;
+  readonly issuedByUserId: string;
+  readonly issuedAt: string | null;
+  readonly deliveredAt: string | null;
+  readonly cancelledAt: string | null;
+  readonly cancellationReason: string | null;
+  readonly rowVersion: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly lineItems: readonly BackendPurchaseOrderLineResponse[];
+}
+
+export interface BackendCostPlanLineResponse {
+  readonly id: string;
+  readonly projectId: string;
+  readonly organisationId: string;
+  readonly milestoneId: string | null;
+  readonly category: string;
+  readonly subcategory: string;
+  readonly currency: string;
+  readonly plannedCostMinorUnits: MinorUnitsJson;
+  readonly committedCostMinorUnits: MinorUnitsJson;
+  readonly actualCostMinorUnits: MinorUnitsJson;
+  readonly varianceMinorUnits: MinorUnitsJson;
+  readonly notes: string | null;
+  readonly createdByUserId: string;
+  readonly rowVersion: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface BackendContractorExpenseResponse {
+  readonly id: string;
+  readonly projectId: string;
+  readonly organisationId: string;
+  readonly vendorId: string | null;
+  readonly vendorName: string | null;
+  readonly milestoneId: string | null;
+  readonly costPlanLineId: string | null;
+  readonly expenseDate: string;
+  readonly category: string;
+  readonly description: string;
+  readonly currency: string;
+  readonly amountMinorUnits: MinorUnitsJson;
+  readonly paymentMode: string;
+  readonly paidTo: string;
+  readonly paymentReference: string | null;
+  readonly fileUrl: string | null;
+  readonly notes: string | null;
+  readonly loggedByUserId: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface BackendMachineryRentalResponse {
+  readonly id: string;
+  readonly projectId: string;
+  readonly organisationId: string;
+  readonly vendorId: string | null;
+  readonly vendorName: string | null;
+  readonly milestoneId: string | null;
+  readonly equipmentType: string;
+  readonly equipmentCategory: string | null;
+  readonly startDate: string;
+  readonly endDate: string | null;
+  readonly currency: string;
+  readonly rateUnit: string;
+  readonly dailyRateMinorUnits: MinorUnitsJson;
+  readonly hourlyRateMinorUnits: MinorUnitsJson | null;
+  readonly unitsUsed: number;
+  readonly totalCostMinorUnits: MinorUnitsJson;
+  readonly operatorIncluded: boolean;
+  readonly status: string;
+  readonly notes: string | null;
+  readonly loggedByUserId: string;
+  readonly rowVersion: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface BackendCostCategoryBreakdownItem {
+  readonly category: string;
+  readonly plannedCostMinorUnits: MinorUnitsJson;
+  readonly committedCostMinorUnits: MinorUnitsJson;
+  readonly actualCostMinorUnits: MinorUnitsJson;
+  readonly varianceMinorUnits: MinorUnitsJson;
+}
+
+export interface BackendContractorCostingSummaryResponse {
+  readonly projectId: string;
+  readonly projectCode: string;
+  readonly projectTitle: string;
+  readonly organisationId: string;
+  readonly currency: string;
+  readonly baseContractValueMinorUnits: MinorUnitsJson;
+  readonly approvedVariationsMinorUnits: MinorUnitsJson;
+  readonly revisedContractValueMinorUnits: MinorUnitsJson;
+  readonly totalClaimedMinorUnits: MinorUnitsJson;
+  readonly ownerVerifiedPaidMinorUnits: MinorUnitsJson;
+  readonly totalPlannedCostMinorUnits: MinorUnitsJson;
+  readonly totalCommittedCostMinorUnits: MinorUnitsJson;
+  readonly totalCostPlanActualMinorUnits: MinorUnitsJson;
+  readonly totalIssuedPurchaseOrdersMinorUnits: MinorUnitsJson;
+  readonly totalInternalExpensesMinorUnits: MinorUnitsJson;
+  readonly totalMachineryRentalsMinorUnits: MinorUnitsJson;
+  readonly totalActualCostMinorUnits: MinorUnitsJson;
+  readonly plannedVarianceMinorUnits: MinorUnitsJson;
+  readonly projectedTotalCostMinorUnits: MinorUnitsJson;
+  readonly projectedMarginMinorUnits: MinorUnitsJson;
+  readonly projectedMarginPct: number;
+  readonly currentNetPositionMinorUnits: MinorUnitsJson;
+  readonly costPlanLinesCount: number;
+  readonly expensesCount: number;
+  readonly machineryRentalsCount: number;
+  readonly activeMachineryRentalsCount: number;
+  readonly categoryBreakdown: readonly BackendCostCategoryBreakdownItem[];
+  readonly generatedAtUtc: string;
+}
+
+export interface BackendDecisionOptionResponse {
+  readonly id: string;
+  readonly label: string;
+  readonly brand: string | null;
+  readonly specification: string | null;
+  readonly imageUrl: string | null;
+  readonly costDeltaMinorUnits: MinorUnitsJson;
+  readonly currency: string;
+  readonly leadTimeDays: number;
+  readonly isRecommended: boolean;
+  readonly sortOrder: number;
+}
+
+export interface BackendOwnerDecisionDetailResponse {
+  readonly id: string;
+  readonly projectId: string;
+  readonly decisionCode: string;
+  readonly title: string;
+  readonly category: string;
+  readonly description: string | null;
+  readonly dueDate: string | null;
+  readonly status: string;
+  readonly selectedOptionId: string | null;
+  readonly selectedByOwnerUserId: string | null;
+  readonly selectedAt: string | null;
+  readonly ownerNotes: string | null;
+  readonly createdByUserId: string;
+  readonly rowVersion: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly options: readonly BackendDecisionOptionResponse[];
+}
+
+export interface BackendAiBoqDraftLineItem {
+  readonly sortOrder: number;
+  readonly itemCode: string;
+  readonly stage: string;
+  readonly description: string;
+  readonly unit: string;
+  readonly quantity: number;
+  readonly rateMinorUnits: MinorUnitsJson | null;
+  readonly amountMinorUnits: MinorUnitsJson | null;
+  readonly isUnpriced: boolean;
+  readonly isOptional: boolean;
+  readonly sourceNote: string;
+  readonly isAiProposed: boolean;
+}
+
+export interface BackendAiVaultRateReference {
+  readonly documentId: string;
+  readonly documentTitle: string;
+  readonly docType: string;
+  readonly chunkId: string;
+  readonly similarityScore: number;
+  readonly excerpt: string;
+}
+
+export interface BackendAiBoqDraftResponse {
+  readonly outputId: string;
+  readonly featureCode: string;
+  readonly orgId: string;
+  readonly projectId: string | null;
+  readonly tenderId: string | null;
+  readonly currency: string;
+  readonly bidStrategy: string;
+  readonly recommendedDurationMonths: number;
+  readonly estimatedDirectCostMinorUnits: MinorUnitsJson;
+  readonly overheadMinorUnits: MinorUnitsJson;
+  readonly projectedMarginMinorUnits: MinorUnitsJson;
+  readonly totalEstimatedBidMinorUnits: MinorUnitsJson;
+  readonly lineItems: readonly BackendAiBoqDraftLineItem[];
+  readonly inclusions: readonly string[];
+  readonly exclusions: readonly string[];
+  readonly assumptions: readonly string[];
+  readonly missingInformation: readonly string[];
+  readonly vaultReferences: readonly BackendAiVaultRateReference[];
+  readonly usedVaultFallbackEmbedding: boolean;
+  readonly requiresPmReviewAndSubmission: boolean;
+  readonly disclaimer: string;
+  readonly totalTokens: number;
+  readonly generatedAtUtc: string;
+}
+
+export interface BackendAiVoiceDraftDailyReport {
+  readonly reportDate: string | null;
+  readonly weatherSummary: string;
+  readonly workSummary: string;
+  readonly crewCount: number;
+  readonly materialUsageNotes: string | null;
+  readonly delayNotes: string | null;
+  readonly safetyNotes: string | null;
+  readonly evidencePhotos: readonly string[];
+}
+
+export interface BackendAiVoiceToDailyLogResponse {
+  readonly outputId: string;
+  readonly featureCode: string;
+  readonly projectId: string;
+  readonly detectedLocale: string;
+  readonly originalTranscript: string;
+  readonly weatherSummary: string;
+  readonly manpowerSummary: string;
+  readonly estimatedCrewCount: number;
+  readonly workCompleted: string;
+  readonly materialUsageNotes: string | null;
+  readonly issuesAndBlockers: string | null;
+  readonly safetyNotes: string | null;
+  readonly monetaryValuesRedacted: boolean;
+  readonly uncertainSpans: readonly string[];
+  readonly draftDailyReport: BackendAiVoiceDraftDailyReport;
+  readonly requiresHumanConfirmation: boolean;
+  readonly disclaimer: string;
+  readonly totalTokens: number;
+  readonly generatedAtUtc: string;
+}

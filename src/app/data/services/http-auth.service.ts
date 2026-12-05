@@ -9,6 +9,7 @@ import type {
   BackendCurrentUserResponse,
   BackendGoogleAttemptReceipt,
   BackendGoogleExchangeResponse,
+  BackendRecoveryStartResponse,
   BackendSupervisorAssignedProject,
 } from '../../core/http/backend-dtos';
 import {
@@ -193,35 +194,36 @@ export class HttpAuthService extends AuthService {
   }
 
   override startPasswordRecovery(
-    _request: PasswordRecoveryStartRequest,
+    request: PasswordRecoveryStartRequest,
   ): Observable<CommandReceipt> {
-    return throwError(
-      () =>
-        new ApiError(
-          'Self-service password recovery is not exposed on this endpoint. Contact your Company PM or Platform Admin to reset access.',
-          501,
-          {
-            title: 'Password Recovery Unavailable',
-            status: 501,
-          },
-        ),
-    );
+    return this.api
+      .post<BackendRecoveryStartResponse>(
+        '/auth/recovery/start',
+        { email: request.email.trim() },
+        { skipAuth: true },
+      )
+      .pipe(
+        map((res) => ({
+          status: res.accepted ? 'Accepted' : 'Rejected',
+          message: res.message,
+          timestampUtc: res.timestampUtc,
+        })),
+      );
   }
 
   override completePasswordRecovery(
-    _request: PasswordRecoveryCompleteRequest,
+    request: PasswordRecoveryCompleteRequest,
   ): Observable<CommandReceipt> {
-    return throwError(
-      () =>
-        new ApiError(
-          'Password recovery completion is not available on this endpoint.',
-          501,
-          {
-            title: 'Password Recovery Unavailable',
-            status: 501,
-          },
-        ),
-    );
+    return this.api
+      .post<BackendCommandReceipt>(
+        '/auth/recovery/complete',
+        {
+          token: request.token.trim(),
+          newPassword: request.newPassword,
+        },
+        { skipAuth: true },
+      )
+      .pipe(map(mapCommandReceipt));
   }
 
   override completeForcePasswordChange(

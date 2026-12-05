@@ -18,6 +18,7 @@ const GREEN_STATUSES = new Set([
   'Good',
   'Pass',
   'Selected',
+  'Delivered',
 ]);
 
 const AMBER_STATUSES = new Set([
@@ -46,6 +47,9 @@ const AMBER_STATUSES = new Set([
   'OwnerInvitationSent',
   'Assessed',
   'PendingOwnerApproval',
+  'PendingOwnerSelection',
+  'PartiallyDelivered',
+  'MaintenanceStandstill',
 ]);
 
 const RED_STATUSES = new Set([
