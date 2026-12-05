@@ -1,6 +1,8 @@
 import { Injectable, computed, signal } from '@angular/core';
 import type {
+  AuthResult,
   AuthSessionTokens,
+  BusinessVerificationState,
   ContractorPortalRole,
   LocaleCode,
   Organisation,
@@ -41,6 +43,22 @@ export class AuthSessionService {
     return role === 'SiteSupervisor' || role === 'SiteEngineer';
   });
 
+  readonly verificationState = computed<BusinessVerificationState>(
+    () => this.currentOrg()?.verificationState ?? 'Unverified',
+  );
+
+  readonly isVerified = computed(() => this.verificationState() === 'Verified');
+
+  readonly isPendingVerification = computed(() => {
+    const state = this.verificationState();
+    return state === 'UnderVerificationReview' || state === 'AppealSubmitted';
+  });
+
+  readonly isVerificationRejected = computed(() => {
+    const state = this.verificationState();
+    return state === 'Rejected' || state === 'MoreInfoRequested' || state === 'Expired';
+  });
+
   readonly isOrgRestricted = computed(() => {
     const state = this.currentOrg()?.verificationState;
     const accountState = this.currentUser()?.accountState;
@@ -50,6 +68,21 @@ export class AuthSessionService {
       state === 'VerificationRevoked'
     );
   });
+
+  applyAuthResult(result: AuthResult): void {
+    this.setTokens({
+      accessToken: result.accessToken,
+      refreshToken: result.refreshToken,
+      expiresAtUtc: result.expiresAtUtc,
+    });
+    this.setUser(result.user);
+    if (result.organisation !== undefined) {
+      this.setOrganisation(result.organisation);
+    }
+    if (result.assignedProjectIds) {
+      this.setAssignedProjects(result.assignedProjectIds);
+    }
+  }
 
   getAccessToken(): string | null {
     return this.accessTokenSignal();

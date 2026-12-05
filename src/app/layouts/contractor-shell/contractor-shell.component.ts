@@ -10,6 +10,7 @@ import {
 } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { AuthSessionService } from '../../core/services/auth-session.service';
+import { AuthService } from '../../core/services/auth.service';
 import type { LocaleCode } from '../../data/models';
 import {
   BzIconComponent,
@@ -42,6 +43,7 @@ interface ShellNavItem {
 })
 export class ContractorShellComponent {
   readonly session = inject(AuthSessionService);
+  private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
 
@@ -154,8 +156,15 @@ export class ContractorShellComponent {
 
   confirmSignOut(): void {
     this.signOutModalOpen.set(false);
-    this.session.clearSession();
-    void this.router.navigate(['/auth'], { queryParams: { mode: 'signin' } });
+    this.authService.signOut().subscribe({
+      next: () => {
+        void this.router.navigate(['/auth'], { queryParams: { mode: 'signin' } });
+      },
+      error: () => {
+        this.session.clearSession();
+        void this.router.navigate(['/auth'], { queryParams: { mode: 'signin' } });
+      },
+    });
   }
 
   navigateToNotifications(): void {

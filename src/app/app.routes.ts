@@ -1,9 +1,9 @@
 import { Routes } from '@angular/router';
 import {
   authGuard,
-  contractorRoleGuard,
-  contractorShellGuard,
   projectScopeGuard,
+  roleGuard,
+  verificationGuard,
 } from './core/guards/auth.guards';
 import { ContractorShellComponent } from './layouts/contractor-shell/contractor-shell.component';
 
@@ -11,7 +11,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    data: { title: 'Verified Contractor Directory' },
+    data: { title: 'BuildZync Contractor Portal' },
     loadComponent: () =>
       import('./features/landing/presentation/pages/landing-page.component').then(
         (m) => m.LandingPageComponent,
@@ -34,7 +34,26 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'restricted/pending-verification',
+    canActivate: [authGuard],
+    data: { title: 'Verification Under Review', restrictedType: 'pending' },
+    loadComponent: () =>
+      import('./features/auth/presentation/pages/restricted-states.component').then(
+        (m) => m.RestrictedStatesComponent,
+      ),
+  },
+  {
+    path: 'restricted/verification-rejected',
+    canActivate: [authGuard],
+    data: { title: 'Verification Action Required', restrictedType: 'rejected' },
+    loadComponent: () =>
+      import('./features/auth/presentation/pages/restricted-states.component').then(
+        (m) => m.RestrictedStatesComponent,
+      ),
+  },
+  {
     path: 'restricted/suspended',
+    canActivate: [authGuard],
     data: { title: 'Account Restricted', restrictedType: 'suspended' },
     loadComponent: () =>
       import('./features/auth/presentation/pages/restricted-states.component').then(
@@ -43,6 +62,7 @@ export const routes: Routes = [
   },
   {
     path: 'restricted/access-denied',
+    canActivate: [authGuard],
     data: { title: 'Access Denied', restrictedType: 'denied' },
     loadComponent: () =>
       import('./features/auth/presentation/pages/restricted-states.component').then(
@@ -51,6 +71,7 @@ export const routes: Routes = [
   },
   {
     path: 'restricted/project/:projectId',
+    canActivate: [authGuard],
     data: { title: 'Project Scope Restricted', restrictedType: 'project' },
     loadComponent: () =>
       import('./features/auth/presentation/pages/restricted-states.component').then(
@@ -62,13 +83,13 @@ export const routes: Routes = [
   {
     path: 'contractor',
     component: ContractorShellComponent,
-    canActivate: [authGuard, contractorShellGuard],
+    canActivate: [authGuard, verificationGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
         path: 'dashboard',
         data: { title: 'Contractor Dashboard' },
-        canActivate: [contractorRoleGuard(['ContractorPM'])],
+        canActivate: [roleGuard(['ContractorPM'])],
         loadComponent: () =>
           import(
             './features/contractor-dashboard/presentation/pages/contractor-dashboard.component'
@@ -77,7 +98,7 @@ export const routes: Routes = [
       {
         path: 'verification',
         data: { title: 'Company Verification' },
-        canActivate: [contractorRoleGuard(['ContractorPM'])],
+        canActivate: [roleGuard(['ContractorPM'])],
         loadComponent: () =>
           import(
             './features/company-verification/presentation/pages/company-verification.component'
@@ -86,7 +107,7 @@ export const routes: Routes = [
       {
         path: 'projects',
         data: { title: 'Projects Portfolio' },
-        canActivate: [contractorRoleGuard(['ContractorPM'])],
+        canActivate: [roleGuard(['ContractorPM'])],
         loadComponent: () =>
           import('./features/projects/presentation/pages/projects-portfolio.component').then(
             (m) => m.ProjectsPortfolioComponent,
@@ -96,7 +117,7 @@ export const routes: Routes = [
         path: 'projects/:projectId',
         data: { title: 'Project Workspace' },
         canActivate: [
-          contractorRoleGuard(['ContractorPM', 'SiteEngineer', 'SiteSupervisor']),
+          roleGuard(['ContractorPM', 'SiteEngineer', 'SiteSupervisor']),
           projectScopeGuard,
         ],
         loadComponent: () =>
@@ -107,7 +128,7 @@ export const routes: Routes = [
       {
         path: 'tenders',
         data: { title: 'Tenders & Direct Requests' },
-        canActivate: [contractorRoleGuard(['ContractorPM'])],
+        canActivate: [roleGuard(['ContractorPM'])],
         loadComponent: () =>
           import('./features/tenders/presentation/pages/tenders-quotations.component').then(
             (m) => m.TendersQuotationsComponent,
@@ -116,7 +137,7 @@ export const routes: Routes = [
       {
         path: 'ai-vault',
         data: { title: 'Company AI Vault' },
-        canActivate: [contractorRoleGuard(['ContractorPM'])],
+        canActivate: [roleGuard(['ContractorPM'])],
         loadComponent: () =>
           import('./features/ai-vault/presentation/pages/company-ai-vault.component').then(
             (m) => m.CompanyAiVaultComponent,
@@ -125,7 +146,7 @@ export const routes: Routes = [
       {
         path: 'staff',
         data: { title: 'Site Staff & Team Access' },
-        canActivate: [contractorRoleGuard(['ContractorPM'])],
+        canActivate: [roleGuard(['ContractorPM'])],
         loadComponent: () =>
           import('./features/staff/presentation/pages/staff-management.component').then(
             (m) => m.StaffManagementComponent,
@@ -134,7 +155,7 @@ export const routes: Routes = [
       {
         path: 'clients',
         data: { title: 'Clients Directory' },
-        canActivate: [contractorRoleGuard(['ContractorPM'])],
+        canActivate: [roleGuard(['ContractorPM'])],
         loadComponent: () =>
           import('./features/clients/presentation/pages/client-directory.component').then(
             (m) => m.ClientDirectoryComponent,
@@ -143,7 +164,7 @@ export const routes: Routes = [
       {
         path: 'notifications',
         data: { title: 'Notifications Center' },
-        canActivate: [contractorRoleGuard(['ContractorPM', 'SiteEngineer', 'SiteSupervisor'])],
+        canActivate: [roleGuard(['ContractorPM', 'SiteEngineer', 'SiteSupervisor'])],
         loadComponent: () =>
           import(
             './features/notifications/presentation/pages/contractor-notifications.component'
@@ -157,7 +178,7 @@ export const routes: Routes = [
       {
         path: 'settings',
         data: { title: 'Account Settings' },
-        canActivate: [contractorRoleGuard(['ContractorPM', 'SiteEngineer', 'SiteSupervisor'])],
+        canActivate: [roleGuard(['ContractorPM', 'SiteEngineer', 'SiteSupervisor'])],
         loadComponent: () =>
           import('./features/settings/presentation/pages/contractor-settings.component').then(
             (m) => m.ContractorSettingsComponent,
@@ -182,8 +203,8 @@ export const routes: Routes = [
     component: ContractorShellComponent,
     canActivate: [
       authGuard,
-      contractorShellGuard,
-      contractorRoleGuard(['SiteSupervisor', 'SiteEngineer']),
+      verificationGuard,
+      roleGuard(['SiteSupervisor', 'SiteEngineer']),
     ],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },

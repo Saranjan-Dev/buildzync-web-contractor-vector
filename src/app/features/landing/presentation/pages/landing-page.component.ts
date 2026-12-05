@@ -1,88 +1,97 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BzIconComponent, FeaturePlaceholderComponent } from '../../../../shared/components';
+import { AuthSessionService } from '../../../../core/services/auth-session.service';
+import { BzIconComponent } from '../../../../shared/components';
+
+interface ValueProp {
+  readonly icon: string;
+  readonly title: string;
+  readonly description: string;
+  readonly tag: string;
+}
+
+interface OnboardingStep {
+  readonly stepNumber: string;
+  readonly title: string;
+  readonly detail: string;
+}
 
 @Component({
   selector: 'app-landing-page',
   standalone: true,
-  imports: [RouterLink, BzIconComponent, FeaturePlaceholderComponent],
+  imports: [RouterLink, BzIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="bz-public-page">
-      <header class="bz-public-bar">
-        <div class="bz-public-brand">
-          <span class="bz-public-mark">BZ</span>
-          <span>BuildZync Contractor &amp; Site Operations</span>
-        </div>
-        <div class="bz-public-actions">
-          <a class="bz-btn bz-btn-secondary bz-btn-sm" [routerLink]="['/auth']" [queryParams]="{ mode: 'register' }">
-            Register Firm
-          </a>
-          <a class="bz-btn bz-btn-primary bz-btn-sm" [routerLink]="['/auth']" [queryParams]="{ mode: 'signin' }">
-            <app-bz-icon name="lock" [size]="14" />
-            <span>Sign In</span>
-          </a>
-        </div>
-      </header>
-
-      <main class="bz-public-main">
-        <app-feature-placeholder
-          screenId="CON-SCR-001"
-          title="Public Landing & Verified Contractor Directory"
-          subtitle="Discover CIDA-verified BuildZync contracting firms or sign in to your company workspace."
-          roleScope="Public / Guest"
-          icon="building"
-        />
-      </main>
-    </div>
-  `,
-  styles: [
-    `
-      .bz-public-page {
-        min-height: 100vh;
-        background: var(--bz-bg);
-      }
-
-      .bz-public-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: var(--bz-space-4) var(--bz-space-6);
-        background: var(--bz-surface);
-        border-bottom: 1px solid var(--bz-border);
-      }
-
-      .bz-public-brand {
-        display: flex;
-        align-items: center;
-        gap: var(--bz-space-3);
-        font-family: var(--bz-font-display);
-        font-weight: 800;
-        color: var(--bz-slate-900);
-      }
-
-      .bz-public-mark {
-        width: 32px;
-        height: 32px;
-        border-radius: var(--bz-radius-xs);
-        background: var(--bz-orange);
-        color: #ffffff;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .bz-public-actions {
-        display: flex;
-        gap: var(--bz-space-2);
-      }
-
-      .bz-public-main {
-        max-width: 1120px;
-        margin: 0 auto;
-        padding: var(--bz-space-6);
-      }
-    `,
-  ],
+  templateUrl: './landing-page.component.html',
+  styleUrl: './landing-page.component.scss',
 })
-export class LandingPageComponent {}
+export class LandingPageComponent {
+  readonly session = inject(AuthSessionService);
+
+  readonly workspaceRoute = computed(() => {
+    if (!this.session.isAuthenticated()) {
+      return '/auth';
+    }
+    if (this.session.isPm()) {
+      return this.session.isVerified() ? '/contractor/dashboard' : '/contractor/verification';
+    }
+    return '/supervisor/dashboard';
+  });
+
+  readonly valueProps: readonly ValueProp[] = [
+    {
+      icon: 'shield',
+      title: 'CIDA & BRN Verified Credibility',
+      description:
+        'Present your Business Registration, CIDA grading, and compliance record to verified Project Owners across Sri Lanka.',
+      tag: 'Trust & Compliance',
+    },
+    {
+      icon: 'clipboard',
+      title: 'Private Tenders & Structured BOQ',
+      description:
+        'Receive direct quotation requests and private 2-3 firm tenders with versioned BOQ submissions and dual-confirmed agreements.',
+      tag: 'Commercial Workflow',
+    },
+    {
+      icon: 'truck',
+      title: 'Scoped Field Operations & GRN',
+      description:
+        'Invite Site Supervisors to assigned sites only for daily progress logs, attendance muster, and gate delivery attestation—without exposing firm margins.',
+      tag: 'Role-Scoped Security',
+    },
+    {
+      icon: 'dollar-sign',
+      title: 'Milestone Claims & Bank Clearance',
+      description:
+        'Track milestone claims, variations, and external bank remittance receipts with full PM financial verification and audit history.',
+      tag: 'Financial Clarity',
+    },
+  ];
+
+  readonly onboardingSteps: readonly OnboardingStep[] = [
+    {
+      stepNumber: '01',
+      title: 'Register Your Contracting Firm',
+      detail:
+        'Create your Main Contractor Project Manager account with legal name, BRN, and CIDA grade, then verify your work email.',
+    },
+    {
+      stepNumber: '02',
+      title: 'Submit Compliance Evidence',
+      detail:
+        'Upload your Business Registration (BRN), CIDA certificate, TIN clearance, and signatory ID in the Company Verification portal.',
+    },
+    {
+      stepNumber: '03',
+      title: 'Complete Platform Verification',
+      detail:
+        'Track your submission status in real time. If corrections are requested, upload updated documents with full version history.',
+    },
+    {
+      stepNumber: '04',
+      title: 'Bid, Build & Coordinate Sites',
+      detail:
+        'Once verified, unlock private tenders, active project workspaces, and tokenised invitations for your Site Supervisors.',
+    },
+  ];
+}

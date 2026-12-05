@@ -5,6 +5,10 @@ import { environment } from '../environments/environment';
 import { routes } from './app.routes';
 import { API_BASE_URL } from './core/config/api.config';
 import { authInterceptor } from './core/http/auth.interceptor';
+import { AuthStubService } from './core/services/auth-stub.service';
+import { AuthService } from './core/services/auth.service';
+import { VerificationStubService } from './core/services/verification-stub.service';
+import { VerificationService } from './core/services/verification.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -12,5 +16,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     { provide: API_BASE_URL, useValue: environment.apiBaseUrl },
+    { provide: AuthService, useClass: AuthStubService },
+    { provide: VerificationService, useClass: VerificationStubService },
   ],
 };

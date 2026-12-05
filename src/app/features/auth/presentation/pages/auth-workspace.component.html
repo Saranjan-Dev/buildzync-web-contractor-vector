@@ -1,0 +1,617 @@
+<div class="bz-auth-shell">
+  <aside class="bz-auth-aside">
+    <a class="bz-auth-aside__brand" routerLink="/">
+      <span class="bz-auth-aside__mark">BZ</span>
+      <div>
+        <div class="bz-auth-aside__name">BuildZync</div>
+        <div class="bz-auth-aside__sub">Contractor &amp; Site Operations</div>
+      </div>
+    </a>
+
+    <div class="bz-auth-aside__body">
+      <h2 class="bz-auth-aside__headline">
+        Verified Contracting Governance &amp; Scoped Field Execution
+      </h2>
+      <p class="bz-auth-aside__copy">
+        Main Contractors manage CIDA/BRN verification, private tenders, agreements, and milestone
+        clearances. Site Supervisors activate via PM invitation links and access assigned sites
+        only.
+      </p>
+
+      <ul class="bz-auth-aside__points">
+        <li>
+          <app-bz-icon name="shield" [size]="16" />
+          <span>Company verification is distinct from user login state</span>
+        </li>
+        <li>
+          <app-bz-icon name="lock" [size]="16" />
+          <span>Strict server-side role and project-scope enforcement</span>
+        </li>
+        <li>
+          <app-bz-icon name="check-circle" [size]="16" />
+          <span>Google OIDC &amp; work-email authentication for Contractor PMs</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="bz-auth-aside__footer">
+      <a class="bz-auth-aside__back" routerLink="/">
+        <app-bz-icon name="arrow-left" [size]="14" />
+        <span>Back to Contractor Portal Home</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="bz-auth-main">
+    <div class="bz-auth-card bz-card">
+      @if (activeMode() === 'signin' || activeMode() === 'register') {
+        <div class="bz-auth-tabs" role="tablist" aria-label="Authentication mode">
+          <button
+            type="button"
+            role="tab"
+            class="bz-auth-tab"
+            [class.is-active]="activeMode() === 'signin'"
+            [attr.aria-selected]="activeMode() === 'signin'"
+            (click)="switchMode('signin')"
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="bz-auth-tab"
+            [class.is-active]="activeMode() === 'register'"
+            [attr.aria-selected]="activeMode() === 'register'"
+            (click)="switchMode('register')"
+          >
+            Register Firm
+          </button>
+        </div>
+      }
+
+      <header class="bz-auth-header">
+        <h1 class="bz-page-title">{{ headingTitle() }}</h1>
+        <p class="bz-page-subtitle">{{ headingSubtitle() }}</p>
+      </header>
+
+      @if (errorMessage(); as error) {
+        <div class="bz-banner bz-banner--danger bz-auth-alert" role="alert">
+          <app-bz-icon name="alert-triangle" [size]="16" />
+          <span>{{ error }}</span>
+        </div>
+      }
+
+      @if (infoMessage(); as info) {
+        <div class="bz-banner bz-banner--info bz-auth-alert" role="status">
+          <app-bz-icon name="check-circle" [size]="16" />
+          <span>{{ info }}</span>
+        </div>
+      }
+
+      @switch (activeMode()) {
+        @case ('signin') {
+          <form class="bz-auth-form" [formGroup]="signInForm" (ngSubmit)="submitSignIn()" novalidate>
+            <div class="bz-field">
+              <label class="bz-label" for="signin-email">Work Email *</label>
+              <input
+                id="signin-email"
+                type="email"
+                class="bz-input"
+                formControlName="email"
+                placeholder="name@company.lk"
+                autocomplete="email"
+              />
+              @if (signInForm.controls.email.touched && signInForm.controls.email.invalid) {
+                <span class="bz-field-error">Enter a valid work email address.</span>
+              }
+            </div>
+
+            <div class="bz-field">
+              <div class="bz-field__label-row">
+                <label class="bz-label" for="signin-password">Password *</label>
+                <button
+                  type="button"
+                  class="bz-link-btn"
+                  (click)="switchMode('recovery')"
+                >
+                  Forgot password?
+                </button>
+              </div>
+              <input
+                id="signin-password"
+                type="password"
+                class="bz-input"
+                formControlName="password"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+              />
+              @if (signInForm.controls.password.touched && signInForm.controls.password.invalid) {
+                <span class="bz-field-error">Password is required (minimum 6 characters).</span>
+              }
+            </div>
+
+            <label class="bz-checkbox-row">
+              <input type="checkbox" formControlName="rememberDevice" />
+              <span>Keep me signed in on this trusted browser</span>
+            </label>
+
+            <button
+              type="submit"
+              class="bz-btn bz-btn-primary bz-auth-submit"
+              [disabled]="isSubmitting()"
+            >
+              @if (isSubmitting()) {
+                <span>Signing in...</span>
+              } @else {
+                <app-bz-icon name="lock" [size]="15" />
+                <span>Sign In</span>
+              }
+            </button>
+
+            <div class="bz-auth-divider">
+              <span>or continue with</span>
+            </div>
+
+            <button
+              type="button"
+              class="bz-btn bz-btn-secondary bz-auth-submit"
+              [disabled]="isSubmitting()"
+              (click)="startGoogleAuth()"
+            >
+              <app-bz-icon name="globe" [size]="15" />
+              <span>Continue with Google (Contractor PM)</span>
+            </button>
+
+            <p class="bz-auth-footnote">
+              Site Supervisors cannot self-register. Open the one-time invitation link sent by your
+              Project Manager.
+            </p>
+          </form>
+        }
+
+        @case ('register') {
+          <form
+            class="bz-auth-form"
+            [formGroup]="registerForm"
+            (ngSubmit)="submitRegistration()"
+            novalidate
+          >
+            <div class="bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label" for="reg-fullname">Primary PM Full Name *</label>
+                <input
+                  id="reg-fullname"
+                  type="text"
+                  class="bz-input"
+                  formControlName="fullName"
+                  placeholder="Full name"
+                />
+                @if (registerForm.controls.fullName.touched && registerForm.controls.fullName.invalid) {
+                  <span class="bz-field-error">Full name is required.</span>
+                }
+              </div>
+
+              <div class="bz-field">
+                <label class="bz-label" for="reg-phone">Contact Phone</label>
+                <input
+                  id="reg-phone"
+                  type="tel"
+                  class="bz-input"
+                  formControlName="phone"
+                  placeholder="+94 77 000 0000"
+                />
+              </div>
+            </div>
+
+            <div class="bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label" for="reg-legal">Registered Legal Name *</label>
+                <input
+                  id="reg-legal"
+                  type="text"
+                  class="bz-input"
+                  formControlName="legalName"
+                  placeholder="e.g. Apex Builders (Pvt) Ltd"
+                />
+                @if (registerForm.controls.legalName.touched && registerForm.controls.legalName.invalid) {
+                  <span class="bz-field-error">Registered legal name is required.</span>
+                }
+              </div>
+
+              <div class="bz-field">
+                <label class="bz-label" for="reg-trading">Trading / Brand Name *</label>
+                <input
+                  id="reg-trading"
+                  type="text"
+                  class="bz-input"
+                  formControlName="tradingName"
+                  placeholder="Public display name"
+                />
+                @if (registerForm.controls.tradingName.touched && registerForm.controls.tradingName.invalid) {
+                  <span class="bz-field-error">Trading name is required.</span>
+                }
+              </div>
+            </div>
+
+            <div class="bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label" for="reg-brn">Business Registration No (BRN) *</label>
+                <input
+                  id="reg-brn"
+                  type="text"
+                  class="bz-input"
+                  formControlName="businessRegNo"
+                  placeholder="e.g. PV 00214589"
+                />
+                @if (registerForm.controls.businessRegNo.touched && registerForm.controls.businessRegNo.invalid) {
+                  <span class="bz-field-error">BRN is required.</span>
+                }
+              </div>
+
+              <div class="bz-field">
+                <label class="bz-label" for="reg-cida">CIDA Grade *</label>
+                <select id="reg-cida" class="bz-select" formControlName="cidaGrade">
+                  @for (grade of cidaGrades; track grade) {
+                    <option [value]="grade">{{ grade }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="bz-field">
+              <label class="bz-label" for="reg-email">Corporate Work Email *</label>
+              <input
+                id="reg-email"
+                type="email"
+                class="bz-input"
+                formControlName="email"
+                placeholder="pm@company.lk"
+                autocomplete="email"
+              />
+              @if (registerForm.controls.email.touched && registerForm.controls.email.invalid) {
+                <span class="bz-field-error">Enter a valid corporate email address.</span>
+              }
+            </div>
+
+            <div class="bz-grid-2">
+              <div class="bz-field">
+                <label class="bz-label" for="reg-password">Password *</label>
+                <input
+                  id="reg-password"
+                  type="password"
+                  class="bz-input"
+                  formControlName="password"
+                  placeholder="Minimum 8 characters"
+                  autocomplete="new-password"
+                />
+                @if (registerForm.controls.password.touched && registerForm.controls.password.invalid) {
+                  <span class="bz-field-error">Minimum 8 characters required.</span>
+                }
+              </div>
+
+              <div class="bz-field">
+                <label class="bz-label" for="reg-confirm">Confirm Password *</label>
+                <input
+                  id="reg-confirm"
+                  type="password"
+                  class="bz-input"
+                  formControlName="confirmPassword"
+                  placeholder="Re-enter password"
+                  autocomplete="new-password"
+                />
+                @if (
+                  registerForm.controls.confirmPassword.touched &&
+                  registerForm.hasError('passwordMismatch')
+                ) {
+                  <span class="bz-field-error">Passwords do not match.</span>
+                }
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              class="bz-btn bz-btn-primary bz-auth-submit"
+              [disabled]="isSubmitting()"
+            >
+              @if (isSubmitting()) {
+                <span>Creating firm account...</span>
+              } @else {
+                <span>Create Firm Account &amp; Verify Email</span>
+              }
+            </button>
+          </form>
+        }
+
+        @case ('otp') {
+          <form class="bz-auth-form" [formGroup]="otpForm" (ngSubmit)="submitOtp()" novalidate>
+            <div class="bz-field">
+              <label class="bz-label" for="otp-code">6-Digit Verification Code *</label>
+              <input
+                id="otp-code"
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                class="bz-input bz-otp-input"
+                formControlName="code"
+                placeholder="000000"
+                autocomplete="one-time-code"
+              />
+              @if (otpForm.controls.code.touched && otpForm.controls.code.invalid) {
+                <span class="bz-field-error">Enter the 6-digit numeric verification code.</span>
+              }
+            </div>
+
+            <button
+              type="submit"
+              class="bz-btn bz-btn-primary bz-auth-submit"
+              [disabled]="isSubmitting()"
+            >
+              @if (isSubmitting()) {
+                <span>Verifying...</span>
+              } @else {
+                <span>Verify Email &amp; Continue</span>
+              }
+            </button>
+
+            <div class="bz-auth-inline-actions">
+              <button
+                type="button"
+                class="bz-btn bz-btn-ghost bz-btn-sm"
+                [disabled]="otpCooldown() > 0 || isSubmitting()"
+                (click)="resendOtp()"
+              >
+                @if (otpCooldown() > 0) {
+                  <span>Resend code in {{ otpCooldown() }}s</span>
+                } @else {
+                  <span>Resend verification code</span>
+                }
+              </button>
+              <button
+                type="button"
+                class="bz-btn bz-btn-ghost bz-btn-sm"
+                (click)="switchMode('signin')"
+              >
+                Back to Sign In
+              </button>
+            </div>
+          </form>
+        }
+
+        @case ('recovery') {
+          <form
+            class="bz-auth-form"
+            [formGroup]="recoveryForm"
+            (ngSubmit)="submitRecovery()"
+            novalidate
+          >
+            <div class="bz-field">
+              <label class="bz-label" for="recovery-email">Registered Work Email *</label>
+              <input
+                id="recovery-email"
+                type="email"
+                class="bz-input"
+                formControlName="email"
+                placeholder="name@company.lk"
+                autocomplete="email"
+              />
+              @if (recoveryForm.controls.email.touched && recoveryForm.controls.email.invalid) {
+                <span class="bz-field-error">Enter a valid email address.</span>
+              }
+            </div>
+
+            <button
+              type="submit"
+              class="bz-btn bz-btn-primary bz-auth-submit"
+              [disabled]="isSubmitting()"
+            >
+              @if (isSubmitting()) {
+                <span>Sending reset link...</span>
+              } @else {
+                <span>Send Recovery Instructions</span>
+              }
+            </button>
+
+            <button
+              type="button"
+              class="bz-btn bz-btn-ghost bz-auth-submit"
+              (click)="switchMode('signin')"
+            >
+              Back to Sign In
+            </button>
+          </form>
+        }
+
+        @case ('forcePasswordChange') {
+          <form
+            class="bz-auth-form"
+            [formGroup]="forcePasswordForm"
+            (ngSubmit)="submitForcePasswordChange()"
+            novalidate
+          >
+            <div class="bz-field">
+              <label class="bz-label" for="fp-current">Temporary / Current Password *</label>
+              <input
+                id="fp-current"
+                type="password"
+                class="bz-input"
+                formControlName="currentPassword"
+                autocomplete="current-password"
+              />
+            </div>
+
+            <div class="bz-field">
+              <label class="bz-label" for="fp-new">New Permanent Password *</label>
+              <input
+                id="fp-new"
+                type="password"
+                class="bz-input"
+                formControlName="password"
+                placeholder="Minimum 8 characters"
+                autocomplete="new-password"
+              />
+              @if (
+                forcePasswordForm.controls.password.touched &&
+                forcePasswordForm.controls.password.invalid
+              ) {
+                <span class="bz-field-error">New password must be at least 8 characters.</span>
+              }
+            </div>
+
+            <div class="bz-field">
+              <label class="bz-label" for="fp-confirm">Confirm Permanent Password *</label>
+              <input
+                id="fp-confirm"
+                type="password"
+                class="bz-input"
+                formControlName="confirmPassword"
+                autocomplete="new-password"
+              />
+              @if (
+                forcePasswordForm.controls.confirmPassword.touched &&
+                forcePasswordForm.hasError('passwordMismatch')
+              ) {
+                <span class="bz-field-error">Passwords do not match.</span>
+              }
+            </div>
+
+            <button
+              type="submit"
+              class="bz-btn bz-btn-primary bz-auth-submit"
+              [disabled]="isSubmitting()"
+            >
+              @if (isSubmitting()) {
+                <span>Updating password...</span>
+              } @else {
+                <span>Update Password &amp; Enter Workspace</span>
+              }
+            </button>
+          </form>
+        }
+
+        @case ('staffInvite') {
+          @if (inviteLoading()) {
+            <div class="bz-invite-state">
+              <p class="bz-page-subtitle">Validating staff invitation token...</p>
+            </div>
+          } @else if (inviteValidation(); as inv) {
+            @if (!inv.valid) {
+              <div class="bz-banner bz-banner--danger bz-auth-alert" role="alert">
+                <app-bz-icon name="alert-triangle" [size]="16" />
+                <div>
+                  <strong>Invitation {{ inv.status }}</strong>
+                  <div>{{ inv.errorMessage }}</div>
+                </div>
+              </div>
+              <div class="bz-auth-inline-actions">
+                <a class="bz-btn bz-btn-primary" [routerLink]="['/auth']" [queryParams]="{ mode: 'signin' }">
+                  Go to Sign In
+                </a>
+                <a class="bz-btn bz-btn-secondary" routerLink="/">Return Home</a>
+              </div>
+            } @else {
+              <div class="bz-invite-summary">
+                <div class="bz-invite-summary__row">
+                  <span class="bz-invite-summary__label">Organisation</span>
+                  <strong>{{ inv.orgName }}</strong>
+                </div>
+                <div class="bz-invite-summary__row">
+                  <span class="bz-invite-summary__label">Assigned Role</span>
+                  <app-status-badge [status]="inv.role || 'SiteSupervisor'" />
+                </div>
+                <div class="bz-invite-summary__row">
+                  <span class="bz-invite-summary__label">Assigned Work Email</span>
+                  <span>{{ inv.inviteeEmail }}</span>
+                </div>
+              </div>
+
+              <form
+                class="bz-auth-form"
+                [formGroup]="staffInviteForm"
+                (ngSubmit)="submitStaffInviteAccept()"
+                novalidate
+              >
+                <div class="bz-field">
+                  <label class="bz-label" for="inv-name">Full Name *</label>
+                  <input
+                    id="inv-name"
+                    type="text"
+                    class="bz-input"
+                    formControlName="fullName"
+                    placeholder="Enter your full name"
+                  />
+                  @if (
+                    staffInviteForm.controls.fullName.touched &&
+                    staffInviteForm.controls.fullName.invalid
+                  ) {
+                    <span class="bz-field-error">Full name is required.</span>
+                  }
+                </div>
+
+                <div class="bz-field">
+                  <label class="bz-label" for="inv-phone">Site Contact Phone</label>
+                  <input
+                    id="inv-phone"
+                    type="tel"
+                    class="bz-input"
+                    formControlName="phone"
+                    placeholder="+94 77 000 0000"
+                  />
+                </div>
+
+                <div class="bz-grid-2">
+                  <div class="bz-field">
+                    <label class="bz-label" for="inv-pass">Permanent Password *</label>
+                    <input
+                      id="inv-pass"
+                      type="password"
+                      class="bz-input"
+                      formControlName="password"
+                      placeholder="Minimum 8 characters"
+                      autocomplete="new-password"
+                    />
+                    @if (
+                      staffInviteForm.controls.password.touched &&
+                      staffInviteForm.controls.password.invalid
+                    ) {
+                      <span class="bz-field-error">Minimum 8 characters required.</span>
+                    }
+                  </div>
+
+                  <div class="bz-field">
+                    <label class="bz-label" for="inv-confirm">Confirm Password *</label>
+                    <input
+                      id="inv-confirm"
+                      type="password"
+                      class="bz-input"
+                      formControlName="confirmPassword"
+                      autocomplete="new-password"
+                    />
+                    @if (
+                      staffInviteForm.controls.confirmPassword.touched &&
+                      staffInviteForm.hasError('passwordMismatch')
+                    ) {
+                      <span class="bz-field-error">Passwords do not match.</span>
+                    }
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  class="bz-btn bz-btn-primary bz-auth-submit"
+                  [disabled]="isSubmitting()"
+                >
+                  @if (isSubmitting()) {
+                    <span>Activating account...</span>
+                  } @else {
+                    <app-bz-icon name="user-check" [size]="15" />
+                    <span>Activate Account &amp; Enter Assigned Sites</span>
+                  }
+                </button>
+              </form>
+            }
+          }
+        }
+      }
+    </div>
+  </main>
+</div>

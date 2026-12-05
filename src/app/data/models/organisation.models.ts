@@ -43,12 +43,69 @@ export interface Organisation {
   verificationState: BusinessVerificationState;
   verifiedScopeLabel: string;
   verificationExpiresAt: string | null;
+  suspensionReason?: string;
+  rejectionReason?: string;
 }
 
+export type VerificationDocType =
+  | 'Business Registration (BRN)'
+  | 'CIDA Grading Certificate'
+  | 'Tax / TIN Certificate'
+  | 'Director NIC / Identity';
+
 export interface VerificationEvidenceFile {
-  docType: string;
+  id?: string;
+  docType: VerificationDocType | string;
   fileName: string;
+  sizeBytes?: number;
   sizeLabel: string;
+  mimeType?: string;
+  uploadedAt?: string;
+  assetId?: string;
+}
+
+export interface CompanyProfileUpdateRequest {
+  legalName: string;
+  tradingName: string;
+  businessRegNo: string;
+  cidaGrade: string;
+  headOfficeAddress: string;
+  locationSummary: string;
+  experienceYears: number;
+  bio: string;
+  serviceCategories: readonly string[];
+  serviceDistricts: readonly string[];
+}
+
+export interface VerificationSubmitRequest {
+  profile: CompanyProfileUpdateRequest;
+  documents: readonly VerificationEvidenceFile[];
+}
+
+export interface VerificationCorrectionRequest {
+  submissionId: string;
+  documents: readonly VerificationEvidenceFile[];
+  notes: string;
+}
+
+export interface VerificationAppealRequest {
+  submissionId: string;
+  appealStatement: string;
+  documents?: readonly VerificationEvidenceFile[];
+}
+
+export interface VerificationStatusResponse {
+  organisation: Organisation;
+  currentSubmission: VerificationSubmission | null;
+  submissions: readonly VerificationSubmission[];
+}
+
+export interface VerificationSubmissionReceipt {
+  submissionId: string;
+  verificationState: BusinessVerificationState;
+  evidenceVersion: number;
+  submittedAt: string;
+  message: string;
 }
 
 export interface VerificationEvidenceVersion {

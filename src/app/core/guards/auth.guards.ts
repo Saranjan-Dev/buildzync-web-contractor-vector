@@ -3,13 +3,17 @@ import { CanActivateFn, Router } from '@angular/router';
 import type { ContractorPortalRole } from '../../data/models';
 import { AuthSessionService } from '../services/auth-session.service';
 
-const SUSPENDED_ALLOWED_PATHS = [
+const RESTRICTED_ALLOWED_PATHS = [
   '/contractor/verification',
   '/contractor/settings',
   '/contractor/notifications',
-  '/restricted/suspended',
+  '/restricted',
 ];
 
+/**
+ * Ensures the caller holds an active authenticated session and has cleared any
+ * mandatory temporary-password reset requirement.
+ */
 export const authGuard: CanActivateFn = (_route, state) => {
   const session = inject(AuthSessionService);
   const router = inject(Router);
@@ -29,30 +33,11 @@ export const authGuard: CanActivateFn = (_route, state) => {
   return true;
 };
 
-export const contractorShellGuard: CanActivateFn = (_route, state) => {
-  const session = inject(AuthSessionService);
-  const router = inject(Router);
-
-  if (!session.isAuthenticated()) {
-    return router.createUrlTree(['/auth'], {
-      queryParams: { mode: 'signin', returnUrl: state.url },
-    });
-  }
-
-  if (session.isOrgRestricted()) {
-    const cleanUrl = state.url.split('?')[0];
-    const allowed = SUSPENDED_ALLOWED_PATHS.some((path) => cleanUrl.startsWith(path));
-    if (!allowed) {
-      return router.createUrlTree(['/restricted/suspended']);
-    }
-  }
-
-  return true;
-};
-
-export function contractorRoleGuard(
-  allowedRoles: readonly ContractorPortalRole[],
-): CanActivateFn {
+/**
+ * Enforces allowed Contractor Portal roles (`ContractorPM`, `SiteSupervisor`, `SiteEngineer`).
+ * Unauthorized role attempts are redirected to `/restricted/access-denied`.
+ */
+export function roleGuard(allowedRoles: readonly ContractorPortalRole[]): CanActivateFn {
   return () => {
     const session = inject(AuthSessionService);
     const router = inject(Router);
@@ -66,6 +51,80 @@ export function contractorRoleGuard(
   };
 }
 
+/** Alias retained for backward compatibility with CM-0 route imports. */
+export const contractorRoleGuard = roleGuard;
+
+/**
+ * Enforces organisation verification and account-standing gates across Contractor
+ * and Site Supervisor routes.
+ *
+ * - Suspended / Locked / VerificationRevoked -> `/restricted/suspended`
+ * - Unverified ContractorPM -> `/contractor/verification`
+ * - UnderVerificationReview / AppealSubmitted -> `/restricted/pending-verification`
+ * - Rejected / MoreInfoRequested / Expired -> `/restricted/verification-rejected`
+ * - Verified -> allowed into full ContractorShell workspace
+ *
+ * Always permits `/contractor/verification`, `/contractor/settings`, and `/contractor/notifications`
+ * so Contractor PMs can submit evidence, respond to corrections, or file formal appeals.
+ */
+export const verificationGuard: CanActivateFn = (_route, state) => {
+  const session = inject(AuthSessionService);
+  const router = inject(Router);
+
+  if (!session.isAuthenticated()) {
+    return router.createUrlTree(['/auth'], {
+      queryParams: { mode: 'signin', returnUrl: state.url },
+    });
+  }
+
+  const cleanUrl = state.url.split('?')[0];
+  const isAllowedUtilityRoute = RESTRICTED_ALLOWED_PATHS.some((path) =>
+    cleanUrl.startsWith(path),
+  );
+
+  if (session.isOrgRestricted()) {
+    return isAllowedUtilityRoute ? true : router.createUrlTree(['/restricted/suspended']);
+  }
+
+  const verificationState = session.verificationState();
+  if (verificationState === 'Verified') {
+    return true;
+  }
+
+  if (isAllowedUtilityRoute) {
+    return true;
+  }
+
+  if (verificationState === 'Unverified') {
+    return session.isPm()
+      ? router.createUrlTree(['/contractor/verification'])
+      : router.createUrlTree(['/restricted/pending-verification']);
+  }
+
+  if (
+    verificationState === 'UnderVerificationReview' ||
+    verificationState === 'AppealSubmitted'
+  ) {
+    return router.createUrlTree(['/restricted/pending-verification']);
+  }
+
+  if (
+    verificationState === 'Rejected' ||
+    verificationState === 'MoreInfoRequested' ||
+    verificationState === 'Expired'
+  ) {
+    return router.createUrlTree(['/restricted/verification-rejected']);
+  }
+
+  return true;
+};
+
+/** Alias retained for CM-0 shell guard references; delegates to `verificationGuard`. */
+export const contractorShellGuard: CanActivateFn = verificationGuard;
+
+/**
+ * Enforces explicit project assignment scope for Site Supervisors and Site Engineers.
+ */
 export const projectScopeGuard: CanActivateFn = (route) => {
   const session = inject(AuthSessionService);
   const router = inject(Router);

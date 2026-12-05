@@ -1,4 +1,5 @@
 import type { LocaleCode } from './common.models';
+import type { Organisation, StaffInviteStatus } from './organisation.models';
 
 export type ContractorPortalRole = 'ContractorPM' | 'SiteSupervisor' | 'SiteEngineer';
 
@@ -53,6 +54,51 @@ export interface SignInRequest {
   rememberDevice?: boolean;
 }
 
+export interface ContractorRegistrationRequest {
+  fullName: string;
+  legalName: string;
+  tradingName: string;
+  businessRegNo: string;
+  cidaGrade: string;
+  email: string;
+  phone?: string;
+  password: string;
+}
+
+export interface RegistrationReceipt {
+  userId: string;
+  email: string;
+  verificationRequired: boolean;
+  otpExpiresInSeconds: number;
+}
+
+export interface OtpVerifyRequest {
+  email: string;
+  code: string;
+}
+
+export interface PasswordRecoveryStartRequest {
+  email: string;
+}
+
+export interface PasswordRecoveryCompleteRequest {
+  token: string;
+  newPassword: string;
+}
+
+export interface ForcePasswordChangeRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface GoogleAttemptReceipt {
+  attemptId: string;
+  state: string;
+  nonce: string;
+  expiresAt: string;
+  authorizationUrl: string;
+}
+
 export interface GoogleExchangeRequest {
   attemptId: string;
   state: string;
@@ -69,8 +115,23 @@ export interface RefreshSessionRequest {
   refreshToken: string;
 }
 
+export interface StaffInviteValidationResult {
+  token: string;
+  valid: boolean;
+  status: StaffInviteStatus | 'Invalid';
+  orgName?: string;
+  role?: 'SiteSupervisor' | 'SiteEngineer';
+  inviteeEmail?: string;
+  inviteeName?: string;
+  assignedProjectCount?: number;
+  expiresAt?: string;
+  errorMessage?: string;
+}
+
 export interface SupervisorInviteAcceptRequest {
   token: string;
+  fullName: string;
+  phone?: string;
   password: string;
 }
 
@@ -79,6 +140,7 @@ export interface AuthResult {
   refreshToken: string;
   expiresAtUtc?: string;
   user: UserProfile;
+  organisation?: Organisation | null;
   assignedProjectIds?: readonly string[];
 }
 

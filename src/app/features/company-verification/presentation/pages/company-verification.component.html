@@ -1,0 +1,564 @@
+<div class="bz-verification-page">
+  <header class="bz-page-header">
+    <div>
+      <h1 class="bz-page-title">Company Profile &amp; Business Verification</h1>
+      <p class="bz-page-subtitle">
+        Manage corporate identity, upload CIDA &amp; BRN compliance documents, and track Platform
+        Admin verification status.
+      </p>
+    </div>
+    <div class="bz-verification-header-meta">
+      <app-status-badge [status]="verificationState()" />
+    </div>
+  </header>
+
+  @if (errorMessage(); as error) {
+    <div class="bz-banner bz-banner--danger bz-mb-4" role="alert">
+      <app-bz-icon name="alert-triangle" [size]="16" />
+      <span>{{ error }}</span>
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="bz-card">
+      <p class="bz-page-subtitle">Loading company verification details...</p>
+    </div>
+  } @else {
+    @switch (verificationState()) {
+      @case ('Verified') {
+        <div class="bz-banner bz-banner--success bz-mb-5">
+          <app-bz-icon name="check-circle" [size]="18" />
+          <div>
+            <strong>Verified Contracting Organisation</strong>
+            <div>
+              {{ organisation()?.verifiedScopeLabel || 'Business Registration & CIDA Grade Documented' }}
+              @if (organisation()?.verificationExpiresAt; as expiresAt) {
+                <span> · Valid until {{ expiresAt | date: 'mediumDate' }}</span>
+              }
+            </div>
+          </div>
+        </div>
+      }
+      @case ('UnderVerificationReview') {
+        <div class="bz-banner bz-banner--warning bz-mb-5">
+          <app-bz-icon name="shield" [size]="18" />
+          <div>
+            <strong>Verification Package Under Review</strong>
+            <div>
+              Platform Admin is reviewing your submitted BRN, CIDA, and compliance documents. Public
+              tendering unlocks automatically once approved.
+            </div>
+          </div>
+        </div>
+      }
+      @case ('AppealSubmitted') {
+        <div class="bz-banner bz-banner--info bz-mb-5">
+          <app-bz-icon name="shield" [size]="18" />
+          <div>
+            <strong>Formal Appeal Submitted</strong>
+            <div>
+              Your appeal statement and supporting documents are queued for governance adjudication.
+            </div>
+          </div>
+        </div>
+      }
+      @case ('Rejected') {
+        <div class="bz-banner bz-banner--danger bz-mb-5">
+          <app-bz-icon name="alert-triangle" [size]="18" />
+          <div>
+            <strong>Verification Rejected — Resubmission Required</strong>
+            <div>
+              {{
+                organisation()?.rejectionReason ||
+                  'Upload corrected compliance documents and resubmit for Platform Admin review.'
+              }}
+            </div>
+          </div>
+        </div>
+      }
+      @case ('MoreInfoRequested') {
+        <div class="bz-banner bz-banner--warning bz-mb-5">
+          <app-bz-icon name="alert-triangle" [size]="18" />
+          <div>
+            <strong>Additional Compliance Evidence Requested</strong>
+            <div>
+              {{
+                organisation()?.rejectionReason ||
+                  'Upload the requested clarifications or updated certificates below.'
+              }}
+            </div>
+          </div>
+        </div>
+      }
+      @case ('VerificationRevoked') {
+        <div class="bz-banner bz-banner--danger bz-mb-5">
+          <app-bz-icon name="alert-triangle" [size]="18" />
+          <div>
+            <strong>Verification Revoked</strong>
+            <div>
+              {{
+                organisation()?.suspensionReason ||
+                  'Submit a formal appeal with updated compliance evidence below.'
+              }}
+            </div>
+          </div>
+        </div>
+      }
+      @default {
+        <div class="bz-banner bz-banner--info bz-mb-5">
+          <app-bz-icon name="shield" [size]="18" />
+          <div>
+            <strong>Complete Company Verification to Unlock Tenders</strong>
+            <div>
+              Fill in your registered firm details and upload your Business Registration (BRN) and
+              CIDA grading certificates to submit for verification.
+            </div>
+          </div>
+        </div>
+      }
+    }
+
+    <div class="bz-verification-grid">
+      <div class="bz-verification-main">
+        <section class="bz-card">
+          <div class="bz-section-head">
+            <div>
+              <h2 class="bz-card-title">1. Corporate Identity &amp; Public Profile</h2>
+              <p class="bz-page-subtitle">
+                Only verified firms appear in the public Project Owner contractor directory.
+              </p>
+            </div>
+          </div>
+
+          <form
+            class="bz-ver-form"
+            [formGroup]="profileForm"
+            (ngSubmit)="saveCompanyProfile()"
+            novalidate
+          >
+            <div class="bz-grid-2">
+              <div>
+                <label class="bz-label" for="ver-legal">Registered Legal Name *</label>
+                <input
+                  id="ver-legal"
+                  type="text"
+                  class="bz-input"
+                  formControlName="legalName"
+                  placeholder="Registered entity name"
+                />
+                @if (profileForm.controls.legalName.touched && profileForm.controls.legalName.invalid) {
+                  <span class="bz-field-error">Registered legal name is required.</span>
+                }
+              </div>
+
+              <div>
+                <label class="bz-label" for="ver-trading">Trading / Brand Name *</label>
+                <input
+                  id="ver-trading"
+                  type="text"
+                  class="bz-input"
+                  formControlName="tradingName"
+                  placeholder="Public display name"
+                />
+                @if (profileForm.controls.tradingName.touched && profileForm.controls.tradingName.invalid) {
+                  <span class="bz-field-error">Trading name is required.</span>
+                }
+              </div>
+            </div>
+
+            <div class="bz-grid-3">
+              <div>
+                <label class="bz-label" for="ver-brn">Business Reg No (BRN) *</label>
+                <input
+                  id="ver-brn"
+                  type="text"
+                  class="bz-input"
+                  formControlName="businessRegNo"
+                  placeholder="e.g. PV 00214589"
+                />
+                @if (
+                  profileForm.controls.businessRegNo.touched &&
+                  profileForm.controls.businessRegNo.invalid
+                ) {
+                  <span class="bz-field-error">BRN is required.</span>
+                }
+              </div>
+
+              <div>
+                <label class="bz-label" for="ver-cida">CIDA Grade *</label>
+                <select id="ver-cida" class="bz-select" formControlName="cidaGrade">
+                  @for (grade of cidaGrades; track grade) {
+                    <option [value]="grade">{{ grade }}</option>
+                  }
+                </select>
+              </div>
+
+              <div>
+                <label class="bz-label" for="ver-exp">Years in Operation</label>
+                <input
+                  id="ver-exp"
+                  type="number"
+                  min="0"
+                  max="100"
+                  class="bz-input"
+                  formControlName="experienceYears"
+                />
+              </div>
+            </div>
+
+            <div class="bz-grid-2">
+              <div>
+                <label class="bz-label" for="ver-address">Registered Head Office Address *</label>
+                <input
+                  id="ver-address"
+                  type="text"
+                  class="bz-input"
+                  formControlName="headOfficeAddress"
+                  placeholder="Street address, city, postal code"
+                />
+                @if (
+                  profileForm.controls.headOfficeAddress.touched &&
+                  profileForm.controls.headOfficeAddress.invalid
+                ) {
+                  <span class="bz-field-error">Head office address is required.</span>
+                }
+              </div>
+
+              <div>
+                <label class="bz-label" for="ver-location">Operating Region Summary</label>
+                <input
+                  id="ver-location"
+                  type="text"
+                  class="bz-input"
+                  formControlName="locationSummary"
+                  placeholder="e.g. Western & Central Provinces"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label class="bz-label" for="ver-bio">Company Overview &amp; Bio</label>
+              <textarea
+                id="ver-bio"
+                rows="3"
+                class="bz-textarea"
+                formControlName="bio"
+                placeholder="Describe your contracting capabilities, structural specialties, and quality standards..."
+              ></textarea>
+            </div>
+
+            <div>
+              <span class="bz-label">Service Specializations</span>
+              <div class="bz-filter-pills">
+                @for (cat of availableCategories; track cat) {
+                  <button
+                    type="button"
+                    class="bz-pill-btn"
+                    [class.active]="selectedCategories().includes(cat)"
+                    (click)="toggleCategory(cat)"
+                  >
+                    {{ cat }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div>
+              <span class="bz-label">Service Districts</span>
+              <div class="bz-filter-pills">
+                @for (district of availableDistricts; track district) {
+                  <button
+                    type="button"
+                    class="bz-pill-btn"
+                    [class.active]="selectedDistricts().includes(district)"
+                    (click)="toggleDistrict(district)"
+                  >
+                    {{ district }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="bz-form-footer">
+              <button
+                type="submit"
+                class="bz-btn bz-btn-secondary"
+                [disabled]="isSavingProfile()"
+              >
+                @if (isSavingProfile()) {
+                  <span>Saving profile...</span>
+                } @else {
+                  <span>Save Profile Changes</span>
+                }
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section class="bz-card">
+          <div class="bz-section-head">
+            <div>
+              <h2 class="bz-card-title">2. Business Registration &amp; License Evidence</h2>
+              <p class="bz-page-subtitle">
+                Upload clear PDF or image copies (PNG, JPG, WEBP). Up to 3 files per batch, max
+                10 MB per file.
+              </p>
+            </div>
+          </div>
+
+          <div class="bz-upload-controls">
+            <div class="bz-upload-controls__select">
+              <label class="bz-label" for="ver-doctype">Document Category *</label>
+              <select
+                id="ver-doctype"
+                class="bz-select"
+                [value]="selectedDocType()"
+                (change)="onDocTypeChange($event)"
+              >
+                @for (docType of docTypes; track docType) {
+                  <option [value]="docType">{{ docType }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="bz-upload-controls__drop">
+              <label class="bz-upload-trigger" for="ver-file-input">
+                <app-bz-icon name="upload" [size]="16" />
+                @if (isUploading()) {
+                  <span>Uploading selected files...</span>
+                } @else {
+                  <span>Choose PDF or Image Files</span>
+                }
+              </label>
+              <input
+                id="ver-file-input"
+                type="file"
+                class="bz-sr-only"
+                multiple
+                accept=".pdf,image/png,image/jpeg,image/webp"
+                [disabled]="isUploading() || isSubmitting()"
+                (change)="onEvidenceFilesSelected($event)"
+              />
+            </div>
+          </div>
+
+          @if (stagedDocuments().length > 0) {
+            <div class="bz-staged-list">
+              @for (doc of stagedDocuments(); track doc.id || doc.fileName) {
+                <div class="bz-doc-row">
+                  <div class="bz-doc-row__info">
+                    <app-bz-icon name="file-text" [size]="16" />
+                    <div>
+                      <div class="bz-doc-row__name">{{ doc.fileName }}</div>
+                      <div class="bz-doc-row__meta">
+                        <span>{{ doc.docType }}</span>
+                        <span>·</span>
+                        <span>{{ doc.sizeLabel }}</span>
+                        @if (doc.uploadedAt) {
+                          <span>·</span>
+                          <span>{{ doc.uploadedAt | date: 'short' }}</span>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-ghost bz-btn-sm"
+                    aria-label="Remove document"
+                    (click)="removeStagedDocument(doc.id, doc.fileName)"
+                  >
+                    <app-bz-icon name="x" [size]="14" />
+                  </button>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="bz-empty-hint">
+              No new documents staged yet. Attach your BRN, CIDA Grading Certificate, TIN clearance,
+              or authorized signatory ID.
+            </p>
+          }
+
+          @if (canResubmitCorrections()) {
+            <form class="bz-resubmit-notes" [formGroup]="resubmissionNotesForm">
+              <label class="bz-label" for="ver-resubmit-notes">
+                Correction / Resubmission Notes
+              </label>
+              <textarea
+                id="ver-resubmit-notes"
+                rows="2"
+                class="bz-textarea"
+                formControlName="notes"
+                placeholder="Summarize what was updated or corrected in this resubmission..."
+              ></textarea>
+            </form>
+          }
+
+          <div class="bz-form-footer">
+            @if (canSubmitInitial()) {
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary"
+                [disabled]="isSubmitting() || stagedDocuments().length === 0"
+                (click)="submitVerificationPackage()"
+              >
+                <app-bz-icon name="shield" [size]="15" />
+                @if (isSubmitting()) {
+                  <span>Submitting verification...</span>
+                } @else {
+                  <span>Submit for Platform Verification</span>
+                }
+              </button>
+            } @else if (canResubmitCorrections()) {
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary"
+                [disabled]="isSubmitting() || stagedDocuments().length === 0"
+                (click)="resubmitVerificationCorrections()"
+              >
+                <app-bz-icon name="upload" [size]="15" />
+                @if (isSubmitting()) {
+                  <span>Resubmitting documents...</span>
+                } @else {
+                  <span>Resubmit Corrected Verification Pack</span>
+                }
+              </button>
+            } @else if (isUnderReview()) {
+              <span class="bz-page-subtitle">
+                Submission is currently locked while under Platform Admin review.
+              </span>
+            }
+          </div>
+        </section>
+
+        @if (canSubmitAppeal()) {
+          <section class="bz-card bz-appeal-card">
+            <h2 class="bz-card-title">3. Formal Governance Appeal</h2>
+            <p class="bz-page-subtitle">
+              Provide a formal rectification or appeal statement. Filing an appeal queues your
+              organisation for Platform Admin re-adjudication without auto-verifying access.
+            </p>
+
+            <form class="bz-ver-form" [formGroup]="appealForm" (ngSubmit)="submitFormalAppeal()">
+              <div>
+                <label class="bz-label" for="ver-appeal">
+                  Formal Appeal / Rectification Statement *
+                </label>
+                <textarea
+                  id="ver-appeal"
+                  rows="3"
+                  class="bz-textarea"
+                  formControlName="appealStatement"
+                  placeholder="Explain the corrective actions taken and reference any newly attached evidence..."
+                ></textarea>
+                @if (
+                  appealForm.controls.appealStatement.touched &&
+                  appealForm.controls.appealStatement.invalid
+                ) {
+                  <span class="bz-field-error">
+                    Please provide a detailed appeal statement (minimum 15 characters).
+                  </span>
+                }
+              </div>
+
+              <div class="bz-form-footer">
+                <button
+                  type="submit"
+                  class="bz-btn bz-btn-primary"
+                  [disabled]="isSubmitting()"
+                >
+                  @if (isSubmitting()) {
+                    <span>Submitting appeal...</span>
+                  } @else {
+                    <span>Submit Formal Appeal &amp; Re-Verify</span>
+                  }
+                </button>
+              </div>
+            </form>
+          </section>
+        }
+      </div>
+
+      <aside class="bz-verification-side">
+        <section class="bz-card">
+          <h2 class="bz-card-title">Submission Tracking</h2>
+          @if (currentSubmission(); as sub) {
+            <div class="bz-track-meta">
+              <div class="bz-track-meta__row">
+                <span>Submission ID</span>
+                <code>{{ sub.id }}</code>
+              </div>
+              <div class="bz-track-meta__row">
+                <span>Evidence Version</span>
+                <strong>v{{ sub.currentEvidenceVersion }}</strong>
+              </div>
+              <div class="bz-track-meta__row">
+                <span>Submitted</span>
+                <span>{{ sub.submittedAt | date: 'medium' }}</span>
+              </div>
+              <div class="bz-track-meta__row">
+                <span>Status</span>
+                <app-status-badge [status]="sub.verificationState" />
+              </div>
+            </div>
+
+            <div class="bz-checklist">
+              <h3 class="bz-sub-title">Compliance Checklist</h3>
+              @for (item of sub.checklist; track item.code) {
+                <div class="bz-check-item">
+                  <span
+                    class="bz-check-item__dot"
+                    [class.is-checked]="item.checked"
+                  ></span>
+                  <div>
+                    <div class="bz-check-item__label">{{ item.label }}</div>
+                    <div class="bz-check-item__note">{{ item.notes }}</div>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="bz-history">
+              <h3 class="bz-sub-title">Submitted Evidence Versions</h3>
+              @for (ver of sub.evidenceHistory; track ver.version) {
+                <div class="bz-version-block">
+                  <div class="bz-version-block__head">
+                    <strong>Version v{{ ver.version }}</strong>
+                    <span>{{ ver.uploadedAt | date: 'shortDate' }}</span>
+                  </div>
+                  @for (file of ver.files; track file.fileName) {
+                    <div class="bz-version-file">
+                      <span>{{ file.docType }}</span>
+                      <span>{{ file.fileName }} ({{ file.sizeLabel }})</span>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            @if (sub.decisionHistory.length > 0) {
+              <div class="bz-history">
+                <h3 class="bz-sub-title">Decision Audit Trail</h3>
+                @for (dec of sub.decisionHistory; track dec.id) {
+                  <div class="bz-version-block">
+                    <div class="bz-version-block__head">
+                      <app-status-badge [status]="dec.decision" />
+                      <span>{{ dec.timestamp | date: 'shortDate' }}</span>
+                    </div>
+                    <p class="bz-decision-reason">{{ dec.reason }}</p>
+                  </div>
+                }
+              </div>
+            }
+          } @else {
+            <app-empty-state
+              icon="shield"
+              title="No Submission Yet"
+              description="Attach your BRN and CIDA certificates and submit your verification pack to begin tracking."
+            />
+          }
+        </section>
+      </aside>
+    </div>
+  }
+</div>

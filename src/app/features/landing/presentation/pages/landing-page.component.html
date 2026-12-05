@@ -1,0 +1,213 @@
+<div class="bz-landing">
+  <header class="bz-landing-nav">
+    <div class="bz-landing-nav__inner">
+      <a class="bz-landing-brand" routerLink="/">
+        <span class="bz-landing-brand__mark">BZ</span>
+        <div class="bz-landing-brand__copy">
+          <span class="bz-landing-brand__name">BuildZync</span>
+          <span class="bz-landing-brand__sub">Contractor &amp; Site Operations</span>
+        </div>
+      </a>
+
+      <nav class="bz-landing-nav__actions" aria-label="Primary actions">
+        @if (session.isAuthenticated()) {
+          <a class="bz-btn bz-btn-primary" [routerLink]="workspaceRoute()">
+            <app-bz-icon name="grid" [size]="15" />
+            <span>Open Workspace</span>
+          </a>
+        } @else {
+          <a
+            class="bz-btn bz-btn-secondary"
+            [routerLink]="['/auth']"
+            [queryParams]="{ mode: 'signin' }"
+          >
+            <app-bz-icon name="lock" [size]="15" />
+            <span>Sign In</span>
+          </a>
+          <a
+            class="bz-btn bz-btn-primary"
+            [routerLink]="['/auth']"
+            [queryParams]="{ mode: 'register' }"
+          >
+            <span>Register Firm</span>
+            <app-bz-icon name="chevron-right" [size]="15" />
+          </a>
+        }
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="bz-hero">
+      <div class="bz-hero__inner">
+        <div class="bz-hero__content">
+          <span class="bz-hero__eyebrow">
+            <app-bz-icon name="shield" [size]="14" />
+            <span>Sri Lanka Construction Operations Platform</span>
+          </span>
+
+          <h1 class="bz-hero__title">
+            Win Verified Tenders. Run Every Construction Site with Precision.
+          </h1>
+
+          <p class="bz-hero__subtitle">
+            The dedicated web workspace for CIDA-registered Main Contractors and assigned Site
+            Supervisors—built for private BOQ tendering, dual-confirmed agreements, field
+            attestation, and transparent milestone clearance.
+          </p>
+
+          <div class="bz-hero__cta-row">
+            <a
+              class="bz-btn bz-btn-primary bz-hero__cta"
+              [routerLink]="['/auth']"
+              [queryParams]="{ mode: 'register' }"
+            >
+              <span>Register Contracting Firm</span>
+              <app-bz-icon name="chevron-right" [size]="16" />
+            </a>
+            <a
+              class="bz-btn bz-btn-secondary bz-hero__cta"
+              [routerLink]="['/auth']"
+              [queryParams]="{ mode: 'signin' }"
+            >
+              <app-bz-icon name="lock" [size]="15" />
+              <span>Contractor &amp; Supervisor Sign In</span>
+            </a>
+          </div>
+
+          <div class="bz-hero__trust">
+            <span class="bz-hero__trust-item">
+              <app-bz-icon name="check-circle" [size]="14" />
+              <span>Google OIDC &amp; Email Sign-In</span>
+            </span>
+            <span class="bz-hero__trust-item">
+              <app-bz-icon name="check-circle" [size]="14" />
+              <span>Strict Role &amp; Project Isolation</span>
+            </span>
+            <span class="bz-hero__trust-item">
+              <app-bz-icon name="check-circle" [size]="14" />
+              <span>Invite-Only Field Supervisors</span>
+            </span>
+          </div>
+        </div>
+
+        <aside class="bz-hero__panel" aria-label="Portal role overview">
+          <div class="bz-role-card">
+            <div class="bz-role-card__header">
+              <span class="bz-role-card__icon bz-role-card__icon--pm">
+                <app-bz-icon name="building" [size]="18" />
+              </span>
+              <div>
+                <h2 class="bz-role-card__title">Main Contractor / PM</h2>
+                <p class="bz-role-card__scope">Commercial &amp; Portfolio Authority</p>
+              </div>
+            </div>
+            <ul class="bz-role-card__list">
+              <li>Company verification, CIDA/BRN profile &amp; public portfolio</li>
+              <li>Private tender responses, versioned BOQ &amp; agreements</li>
+              <li>Staff provisioning, cost plans, POs &amp; bank claim clearance</li>
+            </ul>
+          </div>
+
+          <div class="bz-role-card">
+            <div class="bz-role-card__header">
+              <span class="bz-role-card__icon bz-role-card__icon--sup">
+                <app-bz-icon name="user-check" [size]="18" />
+              </span>
+              <div>
+                <h2 class="bz-role-card__title">Site Supervisor</h2>
+                <p class="bz-role-card__scope">Assigned-Site Field Execution</p>
+              </div>
+            </div>
+            <ul class="bz-role-card__list">
+              <li>Activated exclusively via PM-issued one-time staff invitation</li>
+              <li>Daily task progress, blockers, attendance &amp; morning muster</li>
+              <li>Physical Gate Delivery Receipts (GRN) with price-redacted POs</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="bz-section">
+      <div class="bz-section__inner">
+        <div class="bz-section__header">
+          <span class="bz-section__kicker">BUILT FOR CONTRACTING TEAMS</span>
+          <h2 class="bz-section__title">Everything from Verification to Digital Handover</h2>
+          <p class="bz-section__subtitle">
+            Every workflow enforces server-side role boundaries, audit trails, and clear separation
+            between internal contractor operations and Owner-published updates.
+          </p>
+        </div>
+
+        <div class="bz-props-grid">
+          @for (prop of valueProps; track prop.title) {
+            <article class="bz-card bz-prop-card">
+              <div class="bz-prop-card__top">
+                <span class="bz-prop-card__icon">
+                  <app-bz-icon [name]="prop.icon" [size]="18" />
+                </span>
+                <span class="bz-prop-card__tag">{{ prop.tag }}</span>
+              </div>
+              <h3 class="bz-prop-card__title">{{ prop.title }}</h3>
+              <p class="bz-prop-card__desc">{{ prop.description }}</p>
+            </article>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="bz-section bz-section--muted">
+      <div class="bz-section__inner">
+        <div class="bz-section__header">
+          <span class="bz-section__kicker">VERIFICATION LIFECYCLE</span>
+          <h2 class="bz-section__title">From Firm Registration to Verified Workspace</h2>
+        </div>
+
+        <div class="bz-steps-grid">
+          @for (step of onboardingSteps; track step.stepNumber) {
+            <article class="bz-card bz-step-card">
+              <span class="bz-step-card__num">{{ step.stepNumber }}</span>
+              <h3 class="bz-step-card__title">{{ step.title }}</h3>
+              <p class="bz-step-card__detail">{{ step.detail }}</p>
+            </article>
+          }
+        </div>
+
+        <div class="bz-cta-strip">
+          <div>
+            <h3 class="bz-cta-strip__title">Ready to onboard your contracting company?</h3>
+            <p class="bz-cta-strip__copy">
+              Have your Business Registration (BRN) and CIDA grading certificate ready to accelerate
+              verification.
+            </p>
+          </div>
+          <div class="bz-cta-strip__actions">
+            <a
+              class="bz-btn bz-btn-primary"
+              [routerLink]="['/auth']"
+              [queryParams]="{ mode: 'register' }"
+            >
+              <span>Start Registration</span>
+              <app-bz-icon name="chevron-right" [size]="15" />
+            </a>
+            <a
+              class="bz-btn bz-btn-secondary"
+              [routerLink]="['/auth']"
+              [queryParams]="{ mode: 'signin' }"
+            >
+              <span>Sign In</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bz-landing-footer">
+    <div class="bz-landing-footer__inner">
+      <span>BuildZync Contractor &amp; Site Operations Portal</span>
+      <span>Site Supervisors join via PM-issued invitation links</span>
+    </div>
+  </footer>
+</div>

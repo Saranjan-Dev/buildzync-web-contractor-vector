@@ -1,0 +1,85 @@
+<div class="bz-restricted-page">
+  <section class="bz-card bz-restricted-card">
+    <div class="bz-restricted-card__top">
+      <span class="bz-restricted-icon" [class]="toneClass()">
+        <app-bz-icon [name]="iconName()" [size]="24" />
+      </span>
+      <app-status-badge [status]="statusBadgeValue()" />
+    </div>
+
+    <h1 class="bz-page-title bz-restricted-card__title">{{ heading() }}</h1>
+    <p class="bz-restricted-card__desc">{{ description() }}</p>
+
+    @if (stateType() === 'project' && blockedProjectId()) {
+      <div class="bz-banner bz-banner--warning bz-restricted-banner">
+        <app-bz-icon name="lock" [size]="16" />
+        <span>Requested Project ID: <code>{{ blockedProjectId() }}</code> is outside your active site assignments.</span>
+      </div>
+    }
+
+    @if (rationaleBanner(); as rationale) {
+      <div class="bz-banner bz-banner--danger bz-restricted-banner" role="alert">
+        <app-bz-icon name="alert-triangle" [size]="16" />
+        <div>
+          <strong>Governance Rationale</strong>
+          <div>{{ rationale }}</div>
+        </div>
+      </div>
+    }
+
+    @if (stateType() === 'pending') {
+      <div class="bz-banner bz-banner--info bz-restricted-banner">
+        <app-bz-icon name="shield" [size]="16" />
+        <span>
+          While under review, you can still view your submitted evidence pack, manage account
+          settings, and check notifications.
+        </span>
+      </div>
+    }
+
+    <div class="bz-restricted-actions">
+      @if (
+        (stateType() === 'pending' || stateType() === 'rejected' || stateType() === 'suspended') &&
+        session.isPm()
+      ) {
+        <a class="bz-btn bz-btn-primary" routerLink="/contractor/verification">
+          <app-bz-icon name="shield" [size]="15" />
+          @switch (stateType()) {
+            @case ('rejected') {
+              <span>Resubmit Verification Documents</span>
+            }
+            @case ('suspended') {
+              <span>Go to Verification &amp; Appeal</span>
+            }
+            @default {
+              <span>View Verification Status</span>
+            }
+          }
+        </a>
+      }
+
+      @if (stateType() === 'denied' || stateType() === 'project') {
+        <a class="bz-btn bz-btn-primary" [routerLink]="assignedWorkspaceRoute()">
+          <app-bz-icon name="grid" [size]="15" />
+          <span>Return to My Assigned Workspace</span>
+        </a>
+      }
+
+      @if (session.isAuthenticated()) {
+        <a class="bz-btn bz-btn-secondary" routerLink="/contractor/settings">
+          <app-bz-icon name="settings" [size]="15" />
+          <span>Account Settings</span>
+        </a>
+        <button type="button" class="bz-btn bz-btn-ghost" (click)="signOutAndSwitch()">
+          <app-bz-icon name="log-out" [size]="15" />
+          <span>Switch Account</span>
+        </button>
+      } @else {
+        <a class="bz-btn bz-btn-primary" [routerLink]="['/auth']" [queryParams]="{ mode: 'signin' }">
+          Sign In
+        </a>
+        <a class="bz-btn bz-btn-secondary" routerLink="/">Return Home</a>
+      }
+    </div>
+  </section>
+</div>
