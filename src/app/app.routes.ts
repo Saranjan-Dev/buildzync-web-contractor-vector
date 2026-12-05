@@ -121,7 +121,7 @@ export const routes: Routes = [
           projectScopeGuard,
         ],
         loadComponent: () =>
-          import('./features/projects/presentation/pages/project-workspace.component').then(
+          import('./features/contractor/project-workspace/project-workspace.component').then(
             (m) => m.ProjectWorkspaceComponent,
           ),
       },
@@ -139,7 +139,7 @@ export const routes: Routes = [
         data: { title: 'Company AI Vault' },
         canActivate: [roleGuard(['ContractorPM'])],
         loadComponent: () =>
-          import('./features/ai-vault/presentation/pages/company-ai-vault.component').then(
+          import('./features/contractor/company-ai-vault/company-ai-vault.component').then(
             (m) => m.CompanyAiVaultComponent,
           ),
       },
@@ -172,16 +172,20 @@ export const routes: Routes = [
       },
       {
         path: 'reports',
-        redirectTo: 'dashboard',
-        pathMatch: 'full',
+        data: { title: 'Reports & Audit Log', initialTab: 'reports' },
+        canActivate: [roleGuard(['ContractorPM'])],
+        loadComponent: () =>
+          import('./features/contractor/reports-settings/reports-settings.component').then(
+            (m) => m.ReportsSettingsComponent,
+          ),
       },
       {
         path: 'settings',
-        data: { title: 'Account Settings' },
+        data: { title: 'Account & Company Settings', initialTab: 'settings' },
         canActivate: [roleGuard(['ContractorPM', 'SiteEngineer', 'SiteSupervisor'])],
         loadComponent: () =>
-          import('./features/settings/presentation/pages/contractor-settings.component').then(
-            (m) => m.ContractorSettingsComponent,
+          import('./features/contractor/reports-settings/reports-settings.component').then(
+            (m) => m.ReportsSettingsComponent,
           ),
       },
     ],

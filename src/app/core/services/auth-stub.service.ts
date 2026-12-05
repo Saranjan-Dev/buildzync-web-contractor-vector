@@ -100,7 +100,7 @@ export class AuthStubService extends AuthService {
       expiresAtUtc: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
       user,
       organisation,
-      assignedProjectIds: [],
+      assignedProjectIds: isSupervisor ? ['prj_kandy_villa_01', 'prj_colombo_hub_02'] : [],
     };
 
     this.session.applyAuthResult(result);
@@ -400,7 +400,7 @@ export class AuthStubService extends AuthService {
       expiresAtUtc: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
       user,
       organisation,
-      assignedProjectIds: [],
+      assignedProjectIds: ['prj_kandy_villa_01', 'prj_colombo_hub_02'],
     };
 
     this.session.applyAuthResult(result);

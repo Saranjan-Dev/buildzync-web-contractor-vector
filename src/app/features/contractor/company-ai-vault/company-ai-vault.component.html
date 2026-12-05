@@ -1,0 +1,217 @@
+<div class="bz-page-header">
+  <div>
+    <h1 class="bz-page-title">Company AI Pricing & Knowledge Vault</h1>
+    <p class="bz-page-subtitle">
+      Contractor PM Only · Org-isolated RAG indexing across your firm's winning BOQs, rate cards, and SOPs.
+    </p>
+  </div>
+  <div class="av-scope-badge">
+    <app-bz-icon name="lock" [size]="14" />
+    <span>Strictly Hidden from Owners & Site Supervisors</span>
+  </div>
+</div>
+
+@if (status(); as s) {
+  <div class="av-kpi-grid">
+    <div class="bz-kpi-card">
+      <div class="av-kpi-label">Vault Indexing State</div>
+      <div class="av-kpi-row">
+        <span class="bz-kpi-value">{{ s.indexedDocCount }} Indexed</span>
+        <app-status-badge [status]="s.status === 'Active' ? 'Verified' : 'InProgress'" [customLabel]="s.status" />
+      </div>
+    </div>
+    <div class="bz-kpi-card">
+      <div class="av-kpi-label">Monthly Token Budget</div>
+      <div class="bz-kpi-value bz-money">{{ s.consumedTokens | number: '1.0-0' }} / {{ s.tokenBudget | number: '1.0-0' }}</div>
+      <div class="av-token-bar"><div class="av-token-bar__fill" [style.width.%]="tokenUsagePercent()"></div></div>
+    </div>
+    <div class="bz-kpi-card">
+      <div class="av-kpi-label">Vector Namespace</div>
+      <div class="bz-kpi-value">{{ s.embeddingModel }}</div>
+    </div>
+  </div>
+}
+
+<div class="av-split">
+  <!-- Left: Knowledge Ingestion & Indexing Table -->
+  <section class="bz-card">
+    <h2 class="bz-card-title">Corporate Knowledge Documents</h2>
+    <p class="bz-page-subtitle">Upload PDFs or Excel BOQs to index into your private pgvector store</p>
+
+    <form class="av-upload-form" (ngSubmit)="uploadDocument()">
+      <div class="av-upload-grid">
+        <div>
+          <label class="bz-label" for="av-title">Document Title</label>
+          <input
+            id="av-title"
+            class="bz-input"
+            name="title"
+            [ngModel]="docTitle()"
+            (ngModelChange)="docTitle.set($event)"
+            placeholder="e.g. 2026 Villa Winning BOQ"
+            required
+          />
+        </div>
+        <div>
+          <label class="bz-label" for="av-cat">Classification</label>
+          <select
+            id="av-cat"
+            class="bz-select"
+            name="category"
+            [ngModel]="docCategory()"
+            (ngModelChange)="docCategory.set($event)"
+          >
+            <option value="Past Winning BOQ">Past Winning BOQ</option>
+            <option value="Rate Card">Rate Card</option>
+            <option value="Safety SOP">Safety SOP</option>
+            <option value="Technical Spec">Technical Spec</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="av-file-row">
+        <input
+          type="file"
+          class="bz-input"
+          accept=".pdf,.xlsx,.xls,.csv,.docx"
+          (change)="onFilePicked($event)"
+        />
+        <button type="submit" class="bz-btn bz-btn-primary" [disabled]="uploading() || !docTitle().trim() || !docFileName()">
+          <app-bz-icon name="upload" [size]="15" />
+          <span>{{ uploading() ? 'Indexing...' : 'Upload & Index' }}</span>
+        </button>
+      </div>
+    </form>
+
+    <div class="av-table-wrap">
+      <table class="bz-table">
+        <thead>
+          <tr>
+            <th>Document</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (doc of documents(); track doc.id) {
+            <tr>
+              <td>
+                <strong>{{ doc.title }}</strong>
+                <div class="av-sub">{{ doc.fileName }} · {{ doc.uploadedAt | date: 'MMM d, y' }}</div>
+              </td>
+              <td>{{ doc.category }}</td>
+              <td>
+                <app-status-badge
+                  [status]="doc.indexStatus === 'Indexed' ? 'Approved' : doc.indexStatus === 'Pending' ? 'Pending' : 'Failed'"
+                  [customLabel]="doc.indexStatus"
+                />
+              </td>
+              <td>
+                <div class="av-doc-actions">
+                  @if (doc.indexStatus !== 'Indexed') {
+                    <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="reindexDoc(doc.id)">
+                      Re-Index
+                    </button>
+                  }
+                  <button type="button" class="bz-btn bz-btn-danger bz-btn-sm" (click)="deleteDoc(doc.id)">
+                    Purge
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4">
+                <app-empty-state
+                  icon="file-text"
+                  title="Vault Empty"
+                  description="Upload your first winning BOQ or rate card above."
+                />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Right: Grounded RAG Q&A Panel -->
+  <section class="bz-card av-chat-card">
+    <div class="av-chat-head">
+      <div>
+        <h2 class="bz-card-title">Grounded RAG Assistant</h2>
+        <p class="bz-page-subtitle">Advisory citations only — PM verifies all commercial rates before quoting</p>
+      </div>
+      <app-bz-icon name="sparkles" [size]="18" />
+    </div>
+
+    <div class="av-quick-chips">
+      @for (prompt of quickPrompts; track prompt) {
+        <button type="button" class="bz-pill-btn" (click)="useQuickPrompt(prompt)">
+          {{ prompt }}
+        </button>
+      }
+    </div>
+
+    <div class="av-chat-feed">
+      @for (msg of messages(); track msg.id) {
+        <article class="av-msg" [class.is-user]="msg.role === 'user'">
+          <header class="av-msg-meta">
+            <strong>{{ msg.role === 'user' ? 'Contractor PM' : 'BuildZync AI Vault' }}</strong>
+            <span>{{ msg.timestamp | date: 'HH:mm' }}</span>
+          </header>
+          <p class="av-msg-body">{{ msg.content }}</p>
+
+          @if (msg.citations && msg.citations.length > 0) {
+            <div class="av-citations">
+              <div class="av-citations__label">Verified Vault Citations:</div>
+              @for (cit of msg.citations; track cit.docId + cit.pageOrSection) {
+                <div class="av-citation-card">
+                  <strong>{{ cit.docTitle }}</strong> ({{ cit.revision }} · {{ cit.pageOrSection }})
+                  <div class="av-sub">{{ cit.excerpt }}</div>
+                </div>
+              }
+            </div>
+          }
+
+          @if (msg.role === 'assistant' && msg.jobId) {
+            <div class="av-feedback">
+              <span>Was this citation helpful?</span>
+              <button
+                type="button"
+                class="bz-btn bz-btn-ghost bz-btn-sm"
+                [disabled]="msg.feedback !== null"
+                (click)="submitFeedback(msg, 'accepted')"
+              >
+                {{ msg.feedback === 'accepted' ? 'Accepted' : 'Useful' }}
+              </button>
+              <button
+                type="button"
+                class="bz-btn bz-btn-ghost bz-btn-sm"
+                [disabled]="msg.feedback !== null"
+                (click)="submitFeedback(msg, 'rejected')"
+              >
+                {{ msg.feedback === 'rejected' ? 'Flagged' : 'Flag' }}
+              </button>
+            </div>
+          }
+        </article>
+      }
+    </div>
+
+    <form class="av-chat-form" (ngSubmit)="sendQuery()">
+      <input
+        type="text"
+        class="bz-input"
+        name="prompt"
+        [ngModel]="promptDraft()"
+        (ngModelChange)="promptDraft.set($event)"
+        placeholder="Ask across your company's winning BOQs, rates, and SOPs..."
+      />
+      <button type="submit" class="bz-btn bz-btn-primary" [disabled]="querying() || !promptDraft().trim()">
+        {{ querying() ? 'Retrieving...' : 'Ask Vault' }}
+      </button>
+    </form>
+  </section>
+</div>

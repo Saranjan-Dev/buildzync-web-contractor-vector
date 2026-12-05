@@ -6,3 +6,4 @@ export * from './tender-agreement.models';
 export * from './execution-siteops.models';
 export * from './materials-finance.models';
 export * from './contractor-portal.models';
+export * from './workspace-ai-reports.models';

@@ -1,0 +1,279 @@
+<div class="bz-page-header">
+  <div>
+    <h1 class="bz-page-title">{{ isPm() ? 'Reports, Audit Ledger & Settings' : 'Account & Field Preferences' }}</h1>
+    <p class="bz-page-subtitle">
+      {{ isPm() ? 'Commercial portfolio analytics, immutable audit log events, and company configuration.' : 'Manage your personal profile, language preference (EN / தமிழ் / සිංහල), and account security.' }}
+    </p>
+  </div>
+</div>
+
+@if (visibleTabs().length > 1) {
+  <nav class="rs-tabs" aria-label="Reports and Settings Sections">
+    @for (item of visibleTabs(); track item.key) {
+      <button
+        type="button"
+        class="rs-tab-btn"
+        [class.is-active]="activeTab() === item.key"
+        (click)="activeTab.set(item.key)"
+      >
+        {{ item.label }}
+      </button>
+    }
+  </nav>
+}
+
+@switch (activeTab()) {
+  @case ('reports') {
+    @if (reportSnapshot(); as rep) {
+      <div class="rs-kpi-grid">
+        <div class="bz-kpi-card">
+          <div class="rs-kpi-label">Active Contract Portfolio</div>
+          <div class="bz-kpi-value bz-money">LKR {{ rep.totalContractValueLkr | number: '1.0-0' }}</div>
+        </div>
+        <div class="bz-kpi-card">
+          <div class="rs-kpi-label">Verified Cash Collected</div>
+          <div class="bz-kpi-value bz-money">LKR {{ rep.totalVerifiedCashLkr | number: '1.0-0' }}</div>
+        </div>
+        <div class="bz-kpi-card">
+          <div class="rs-kpi-label">Pending Claims & Remittance</div>
+          <div class="bz-kpi-value bz-money">LKR {{ rep.totalPendingClaimsLkr | number: '1.0-0' }}</div>
+        </div>
+        <div class="bz-kpi-card">
+          <div class="rs-kpi-label">Avg Physical Progress</div>
+          <div class="bz-kpi-value">{{ rep.averagePhysicalProgress }}%</div>
+        </div>
+      </div>
+
+      <section class="bz-card">
+        <div class="rs-section-head">
+          <div>
+            <h2 class="bz-card-title">Project Commercial & Progress Summary</h2>
+            <p class="bz-page-subtitle">Verified external credits vs. physical & accepted milestones</p>
+          </div>
+          <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="exportCsv()">
+            <app-bz-icon name="download" [size]="14" />
+            <span>Export CSV</span>
+          </button>
+        </div>
+
+        <div class="rs-table-wrap">
+          <table class="bz-table">
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>Status</th>
+                <th>Contract Value</th>
+                <th>Verified Cash</th>
+                <th>Pending Claims</th>
+                <th>Progress</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rep.rows; track row.projectId) {
+                <tr>
+                  <td>
+                    <a class="rs-link" [routerLink]="['/contractor/projects', row.projectId]">
+                      <strong>{{ row.title }}</strong>
+                    </a>
+                    <div class="rs-sub">{{ row.district }}</div>
+                  </td>
+                  <td><app-status-badge [status]="row.status" /></td>
+                  <td class="bz-money">LKR {{ row.contractValueLkr | number: '1.0-0' }}</td>
+                  <td class="bz-money">LKR {{ row.verifiedCashLkr | number: '1.0-0' }}</td>
+                  <td class="bz-money">LKR {{ row.pendingClaimsLkr | number: '1.0-0' }}</td>
+                  <td class="rs-prog-cell">
+                    <app-dual-progress-bar
+                      [reportedPercent]="row.reportedProgressPercent"
+                      [acceptedPercent]="row.acceptedProgressPercent"
+                    />
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+
+  @case ('audit') {
+    <section class="bz-card">
+      <div class="rs-audit-toolbar">
+        <div class="bz-filter-pills">
+          @for (cat of auditCategories; track cat) {
+            <button
+              type="button"
+              class="bz-pill-btn"
+              [class.active]="auditCategory() === cat"
+              (click)="auditCategory.set(cat)"
+            >
+              {{ cat }}
+            </button>
+          }
+        </div>
+        <input
+          type="search"
+          class="bz-input rs-search"
+          [ngModel]="auditSearch()"
+          (ngModelChange)="auditSearch.set($event)"
+          placeholder="Search actor, action, or project..."
+        />
+      </div>
+
+      <div class="rs-table-wrap">
+        <table class="bz-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Category</th>
+              <th>Action</th>
+              <th>Actor</th>
+              <th>Project / Version</th>
+              <th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (ev of filteredAuditLogs(); track ev.id) {
+              <tr>
+                <td>{{ ev.timestamp | date: 'MMM d, HH:mm' }}</td>
+                <td>{{ ev.category }}</td>
+                <td>
+                  <strong>{{ ev.action }}</strong>
+                  <div class="rs-sub">{{ ev.detail }}</div>
+                </td>
+                <td>
+                  {{ ev.actorName }}
+                  <div class="rs-sub">{{ ev.actorRole }}</div>
+                </td>
+                <td>
+                  {{ ev.projectTitle || 'Organisation Scope' }}
+                  <div class="rs-sub">{{ ev.resourceVersion }}</div>
+                </td>
+                <td><app-status-badge [status]="ev.outcome === 'Success' ? 'Approved' : 'Disputed'" [customLabel]="ev.outcome" /></td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6">
+                  <app-empty-state icon="shield" title="No Matching Audit Events" description="Adjust your category or search query." />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+
+  @case ('settings') {
+    @if (settings(); as s) {
+      <div class="bz-grid-2">
+        <!-- Personal Profile & Localization -->
+        <form class="bz-card" (ngSubmit)="saveProfile()">
+          <h2 class="bz-card-title">Personal Profile & Language</h2>
+          <p class="bz-page-subtitle">Role: {{ s.role }} · Email: {{ s.email }}</p>
+
+          <div class="rs-fields">
+            <div>
+              <label class="bz-label" for="set-name">Full Name</label>
+              <input id="set-name" class="bz-input" name="fullName" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" />
+            </div>
+            <div>
+              <label class="bz-label" for="set-phone">Phone Number</label>
+              <input id="set-phone" class="bz-input" name="phone" [ngModel]="phone()" (ngModelChange)="phone.set($event)" />
+            </div>
+            <div>
+              <label class="bz-label" for="set-title">Job Title</label>
+              <input id="set-title" class="bz-input" name="titleLabel" [ngModel]="titleLabel()" (ngModelChange)="titleLabel.set($event)" />
+            </div>
+            <div>
+              <label class="bz-label" for="set-locale">Preferred Language</label>
+              <select id="set-locale" class="bz-select" name="locale" [ngModel]="preferredLocale()" (ngModelChange)="preferredLocale.set($event)">
+                <option value="en">English (EN)</option>
+                <option value="ta">தமிழ் (Tamil)</option>
+                <option value="si">සිංහල (Sinhala)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="rs-actions">
+            <button type="submit" class="bz-btn bz-btn-primary" [disabled]="saving()">Save Profile</button>
+          </div>
+        </form>
+
+        <!-- Security & Password -->
+        <form class="bz-card" (ngSubmit)="updatePassword()">
+          <h2 class="bz-card-title">Account Security</h2>
+          <p class="bz-page-subtitle">Active Sessions: {{ s.activeSessionCount }} · MFA: {{ s.mfaEnabled ? 'Enabled' : 'Standard Email/Password' }}</p>
+
+          <div class="rs-fields">
+            <div>
+              <label class="bz-label" for="set-cur-pw">Current Password</label>
+              <input id="set-cur-pw" type="password" class="bz-input" name="currentPassword" [ngModel]="currentPassword()" (ngModelChange)="currentPassword.set($event)" />
+            </div>
+            <div>
+              <label class="bz-label" for="set-new-pw">New Password (8+ characters)</label>
+              <input id="set-new-pw" type="password" class="bz-input" name="newPassword" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" />
+            </div>
+          </div>
+
+          <div class="rs-actions">
+            <button type="submit" class="bz-btn bz-btn-secondary" [disabled]="saving() || !currentPassword() || newPassword().length < 8">
+              Update Password
+            </button>
+          </div>
+        </form>
+      </div>
+
+      @if (isPm()) {
+        <div class="bz-grid-2 rs-mt">
+          <form class="bz-card" (ngSubmit)="saveCompany()">
+            <div class="rs-section-head">
+              <div>
+                <h2 class="bz-card-title">Company Profile & Verification Standing</h2>
+                <p class="bz-page-subtitle">{{ s.companyLegalName }} · CIDA {{ s.cidaGrade }}</p>
+              </div>
+              <app-status-badge [status]="s.verificationState" />
+            </div>
+
+            <div class="rs-fields">
+              <div>
+                <label class="bz-label" for="set-trading">Trading Name</label>
+                <input id="set-trading" class="bz-input" name="tradingName" [ngModel]="tradingName()" (ngModelChange)="tradingName.set($event)" />
+              </div>
+              <div>
+                <label class="bz-label" for="set-dist">Primary Operating District</label>
+                <input id="set-dist" class="bz-input" name="primaryDistrict" [ngModel]="primaryDistrict()" (ngModelChange)="primaryDistrict.set($event)" />
+              </div>
+            </div>
+
+            <div class="rs-actions">
+              <a class="bz-btn bz-btn-ghost btn-sm" routerLink="/contractor/verification">Manage Verification Docs</a>
+              <button type="submit" class="bz-btn bz-btn-primary" [disabled]="saving()">Save Company Info</button>
+            </div>
+          </form>
+
+          <section class="bz-card">
+            <h2 class="bz-card-title">AI Feature Configuration</h2>
+            <p class="bz-page-subtitle">Organisation-scoped AI co-pilot controls</p>
+
+            <div class="rs-ai-list">
+              @for (item of s.aiFeatures; track item.key) {
+                <label class="rs-ai-row">
+                  <div>
+                    <strong>{{ item.label }}</strong>
+                    <div class="rs-sub">{{ item.description }}</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    [checked]="item.enabled"
+                    (change)="toggleAiSwitch(item.key, $any($event.target).checked)"
+                  />
+                </label>
+              }
+            </div>
+          </section>
+        </div>
+      }
+    }
+  }
+}

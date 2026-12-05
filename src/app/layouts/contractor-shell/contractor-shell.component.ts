@@ -12,6 +12,8 @@ import { filter, map, startWith } from 'rxjs';
 import { AuthSessionService } from '../../core/services/auth-session.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ProjectPortfolioService } from '../../core/services/project-portfolio.service';
+import { ReportsSettingsService } from '../../core/services/reports-settings.service';
+import { SiteSupervisorService } from '../../core/services/site-supervisor.service';
 import type { LocaleCode } from '../../data/models';
 import {
   BzIconComponent,
@@ -46,17 +48,33 @@ export class ContractorShellComponent implements OnInit {
   readonly session = inject(AuthSessionService);
   private readonly authService = inject(AuthService);
   private readonly portfolioService = inject(ProjectPortfolioService);
+  private readonly supervisorService = inject(SiteSupervisorService);
+  private readonly reportsService = inject(ReportsSettingsService);
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
 
   ngOnInit(): void {
     if (this.session.activeProjectsSummary().length === 0) {
-      this.portfolioService.getProjects().subscribe({
-        error: () => {
-          // Non-blocking sidebar hydration failure.
-        },
-      });
+      if (this.session.isPm()) {
+        this.portfolioService.getProjects().subscribe({
+          error: () => {
+            // Non-blocking sidebar hydration failure.
+          },
+        });
+      } else if (this.session.isFieldStaff()) {
+        this.supervisorService.getAssignedSites().subscribe({
+          error: () => {
+            // Non-blocking sidebar hydration failure.
+          },
+        });
+      }
     }
+
+    this.reportsService.getNotifications().subscribe({
+      error: () => {
+        // Non-blocking notification count hydration.
+      },
+    });
   }
 
   readonly mobileNavOpen = signal<boolean>(false);
@@ -94,12 +112,19 @@ export class ContractorShellComponent implements OnInit {
         { label: 'Company AI Vault', route: '/contractor/ai-vault', icon: 'sparkles' },
         { label: 'Staff Management', route: '/contractor/staff', icon: 'users' },
         { label: 'Clients', route: '/contractor/clients', icon: 'briefcase' },
+        { label: 'Reports & Audit', route: '/contractor/reports', icon: 'file-text' },
       ];
     }
 
     return [
       { label: 'Field Dashboard', route: '/supervisor/dashboard', icon: 'grid' },
-      { label: 'Assigned Projects', route: '/supervisor/sites', icon: 'building' },
+      { label: 'Assigned Sites', route: '/supervisor/sites', icon: 'building' },
+      { label: 'Field Tasks', route: '/supervisor/tasks', icon: 'clipboard' },
+      { label: 'Roll Call', route: '/supervisor/attendance', icon: 'user-check' },
+      { label: 'Daily Reports', route: '/supervisor/reports', icon: 'file-text' },
+      { label: 'Gate Receipts', route: '/supervisor/receipts', icon: 'truck' },
+      { label: 'Drawings', route: '/supervisor/drawings', icon: 'layers' },
+      { label: 'Team Chat', route: '/supervisor/chat', icon: 'message-square' },
     ];
   });
 

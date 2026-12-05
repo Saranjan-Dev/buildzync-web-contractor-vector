@@ -1,0 +1,135 @@
+<div class="ws-page">
+  <div class="ws-topbar">
+    <a class="bz-btn bz-btn-ghost bz-btn-sm" [routerLink]="isPm() ? '/contractor/projects' : '/supervisor/sites'">
+      <app-bz-icon name="arrow-left" [size]="15" />
+      <span>{{ isPm() ? 'Back to Projects Portfolio' : 'Back to Assigned Sites' }}</span>
+    </a>
+  </div>
+
+  @if (loading()) {
+    <div class="bz-card">Loading project workspace...</div>
+  } @else if (bundle(); as data) {
+    <header class="bz-card ws-hero">
+      <div class="ws-hero__main">
+        <div class="ws-hero__badges">
+          <app-status-badge [status]="data.project.status" />
+          <span class="ws-chip">{{ data.project.category }}</span>
+          <span class="ws-chip">{{ data.project.district }}</span>
+        </div>
+        <h1 class="bz-page-title">{{ data.project.title }}</h1>
+        <p class="bz-page-subtitle">
+          {{ data.project.sizeDescription }} · {{ data.project.unlockedSiteAddress || data.project.privateSiteAddress }}
+        </p>
+      </div>
+
+      <div class="ws-hero__metrics">
+        @if (isPm()) {
+          <div class="ws-hero__stat">
+            <span class="ws-hero__label">Approved Contract Value</span>
+            <strong class="bz-kpi-value bz-money">
+              LKR {{ (data.project.approvedContractLkr ?? data.project.originalContractLkr ?? 0) | number: '1.0-0' }}
+            </strong>
+          </div>
+        }
+        <div class="ws-hero__progress">
+          <app-dual-progress-bar
+            [reportedPercent]="data.project.reportedProgressPercent"
+            [acceptedPercent]="data.project.acceptedProgressPercent"
+          />
+        </div>
+      </div>
+    </header>
+
+    <nav class="ws-tabs" aria-label="Project Workspace Sections">
+      @for (item of visibleTabs(); track item.key) {
+        <button
+          type="button"
+          class="ws-tab-btn"
+          [class.is-active]="activeTab() === item.key"
+          (click)="selectTab(item.key)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </nav>
+
+    <section class="ws-tab-panel">
+      @switch (activeTab()) {
+        @case ('overview') {
+          <app-workspace-overview-tab
+            [project]="data.project"
+            [agreement]="data.agreement"
+            [dailyReports]="data.dailyReports"
+            [chatMessages]="data.chatMessages"
+            [isPm]="isPm()"
+            [busy]="busy()"
+            (reviewDailyReport)="onReviewDailyReport($event)"
+            (postChat)="onPostChat($event)"
+          />
+        }
+        @case ('milestones') {
+          <app-workspace-milestones-tab
+            [milestones]="data.milestones"
+            [tasks]="data.tasks"
+            [isPm]="isPm()"
+            [busy]="busy()"
+            (createTask)="onCreateTask($event)"
+            (publishTask)="onPublishTask($event)"
+            (submitMilestone)="onSubmitMilestone($event)"
+          />
+        }
+        @case ('claims') {
+          @if (isPm()) {
+            <app-workspace-claims-tab
+              [milestones]="data.milestones"
+              [claims]="data.claims"
+              [externalPayments]="data.externalPayments"
+              [costPlanLines]="data.costPlanLines"
+              [busy]="busy()"
+              (createClaim)="onCreateClaim($event)"
+              (submitClaim)="onSubmitClaim($event)"
+              (verifyPayment)="onVerifyPayment($event)"
+            />
+          }
+        }
+        @case ('variations') {
+          @if (isPm()) {
+            <app-workspace-variations-tab
+              [variations]="data.variations"
+              [busy]="busy()"
+              (proposeVariation)="onProposeVariation($event)"
+              (submitToOwner)="onSubmitVariationToOwner($event)"
+            />
+          }
+        }
+        @case ('documents') {
+          <app-workspace-documents-tab
+            [documents]="data.documents"
+            [isPm]="isPm()"
+            [busy]="busy()"
+            (uploadRevision)="onUploadRevision($event)"
+            (techCheck)="onTechCheck($event)"
+            (publishRevision)="onPublishRevision($event)"
+            (withdrawRevision)="onWithdrawRevision($event)"
+            (addComment)="onAddDocComment($event)"
+          />
+        }
+        @case ('handover') {
+          <app-workspace-handover-tab
+            [handover]="data.handover"
+            [isPm]="isPm()"
+            [busy]="busy()"
+            (toggleChecklist)="onToggleHandoverChecklist($event)"
+            (publishHandover)="onPublishHandover($event)"
+          />
+        }
+      }
+    </section>
+  } @else {
+    <app-empty-state
+      icon="layers"
+      title="Workspace Unavailable"
+      description="Could not load this project workspace."
+    />
+  }
+</div>
