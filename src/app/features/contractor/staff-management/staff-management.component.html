@@ -1,0 +1,499 @@
+<section class="bz-staff">
+  <header class="bz-page-header">
+    <div>
+      <h1 class="bz-page-title">Site Staff &amp; Team Access</h1>
+      <p class="bz-page-subtitle">
+        Invite Site Supervisors, Site Engineers, and Project Managers, assign project scopes, and revoke access with audit logging.
+      </p>
+    </div>
+    <button type="button" class="bz-btn bz-btn-primary" (click)="openInviteDrawer()">
+      <app-bz-icon name="plus" [size]="16" />
+      <span>Invite Staff Member</span>
+    </button>
+  </header>
+
+  @if (dispatchedInviteBanner(); as inv) {
+    <div class="bz-banner bz-banner--success bz-staff__dispatch">
+      <app-bz-icon name="check-circle" [size]="18" />
+      <div class="bz-staff__dispatch-copy">
+        <strong>Onboarding Invitation Dispatched to {{ inv.inviteeName }} ({{ inv.role }})</strong>
+        <span>
+          Secure activation link sent to <strong>{{ inv.inviteeEmail }}</strong>. First sign-in enforces password setup and scoped site access.
+        </span>
+      </div>
+      <button
+        type="button"
+        class="bz-btn bz-btn-ghost bz-btn-sm"
+        aria-label="Dismiss banner"
+        (click)="dispatchedInviteBanner.set(null)"
+      >
+        <app-bz-icon name="x" [size]="15" />
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="bz-card">Loading team access matrix...</div>
+  } @else if (snapshot(); as data) {
+    <div class="bz-grid-3">
+      <article class="bz-kpi-card bz-kpi-card--emerald">
+        <span class="bz-kpi-label">Active Staff Assignments</span>
+        <div class="bz-kpi-value">{{ activeCount() }}</div>
+        <span class="bz-kpi-sub">Currently authorized on active sites</span>
+      </article>
+      <article class="bz-kpi-card">
+        <span class="bz-kpi-label">Pending Onboarding Invites</span>
+        <div class="bz-kpi-value">{{ pendingInvites().length }}</div>
+        <span class="bz-kpi-sub">Awaiting first-time token activation</span>
+      </article>
+      <article class="bz-kpi-card bz-kpi-card--slate">
+        <span class="bz-kpi-label">Revoked Assignments</span>
+        <div class="bz-kpi-value">{{ revokedCount() }}</div>
+        <span class="bz-kpi-sub">Audited &amp; session-invalidated records</span>
+      </article>
+    </div>
+
+    <!-- Pending Invitations -->
+    @if (pendingInvites().length > 0) {
+      <article class="bz-card">
+        <div class="bz-section-head">
+          <div>
+            <h2 class="bz-card-title">Pending Staff Invitations</h2>
+            <p class="bz-page-subtitle">Invited team members who have not yet activated their onboarding token.</p>
+          </div>
+        </div>
+
+        <div class="bz-table-wrap">
+          <table class="bz-table">
+            <thead>
+              <tr>
+                <th>Invitee</th>
+                <th>Role</th>
+                <th>Assigned Scope</th>
+                <th>Status</th>
+                <th>Expires</th>
+                <th style="text-align: right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (inv of pendingInvites(); track inv.id) {
+                <tr>
+                  <td>
+                    <div class="bz-staff-cell">
+                      <strong>{{ inv.inviteeName }}</strong>
+                      <span>{{ inv.inviteeEmail }}</span>
+                    </div>
+                  </td>
+                  <td><span class="bz-role-pill">{{ inv.role }}</span></td>
+                  <td>
+                    <div class="bz-staff-cell">
+                      <span>{{ projectTitlesFor(inv.assignedProjectIds) }}</span>
+                      <span class="bz-muted">{{ inv.packageScope }}</span>
+                    </div>
+                  </td>
+                  <td><app-status-badge [status]="inv.status" /></td>
+                  <td>{{ inv.expiresAt.slice(0, 10) }}</td>
+                  <td style="text-align: right">
+                    <div class="bz-row-actions">
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-secondary bz-btn-sm"
+                        [disabled]="saving()"
+                        (click)="resendInvite(inv.id)"
+                      >
+                        Resend
+                      </button>
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-danger bz-btn-sm"
+                        [disabled]="saving()"
+                        (click)="cancelInvite(inv.id)"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    }
+
+    <!-- Active & Revoked Staff Directory -->
+    <article class="bz-card">
+      <div class="bz-staff__toolbar">
+        <div>
+          <h2 class="bz-card-title">Staff Directory &amp; Project Access Matrix</h2>
+          <p class="bz-page-subtitle">
+            Commercial data (BOQ, finance, claims) is automatically hidden from Site Supervisors and Site Engineers.
+          </p>
+        </div>
+
+        <div class="bz-staff__controls">
+          <div class="bz-filter-pills" role="tablist" aria-label="Filter staff status">
+            <button
+              type="button"
+              class="bz-pill-btn"
+              [class.active]="statusFilter() === 'ALL'"
+              (click)="statusFilter.set('ALL')"
+            >
+              All ({{ data.assignments.length }})
+            </button>
+            <button
+              type="button"
+              class="bz-pill-btn"
+              [class.active]="statusFilter() === 'ACTIVE'"
+              (click)="statusFilter.set('ACTIVE')"
+            >
+              Active ({{ activeCount() }})
+            </button>
+            <button
+              type="button"
+              class="bz-pill-btn"
+              [class.active]="statusFilter() === 'REVOKED'"
+              (click)="statusFilter.set('REVOKED')"
+            >
+              Revoked ({{ revokedCount() }})
+            </button>
+          </div>
+
+          <div class="bz-staff__search">
+            <app-bz-icon name="search" [size]="15" />
+            <input
+              type="search"
+              class="bz-input"
+              placeholder="Search name, email, or project..."
+              [ngModel]="searchQuery()"
+              (ngModelChange)="searchQuery.set($event)"
+            />
+          </div>
+        </div>
+      </div>
+
+      @if (filteredAssignments().length === 0) {
+        <app-empty-state
+          icon="users"
+          title="No Staff Assignments Found"
+          description="Try adjusting your filter or invite a new Site Supervisor or PM."
+          actionLabel="Invite Staff Member"
+          (action)="openInviteDrawer()"
+        />
+      } @else {
+        <div class="bz-table-wrap">
+          <table class="bz-table">
+            <thead>
+              <tr>
+                <th>Staff Member</th>
+                <th>Role</th>
+                <th>Project &amp; Scope</th>
+                <th>Capabilities</th>
+                <th>Status</th>
+                <th style="text-align: right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (member of filteredAssignments(); track member.id) {
+                <tr>
+                  <td>
+                    <div class="bz-staff-cell">
+                      <strong>{{ member.userName }}</strong>
+                      <span>{{ member.userEmail }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span
+                      class="bz-role-pill"
+                      [class.bz-role-pill--pm]="member.role === 'ContractorPM'"
+                    >
+                      {{ member.role }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="bz-staff-cell">
+                      <strong>{{ member.projectTitle }}</strong>
+                      <span>{{ member.packageScope }}</span>
+                      @if (member.status === 'Revoked' && member.revokedReason) {
+                        <span class="bz-revoke-note">Audit: {{ member.revokedReason }}</span>
+                      }
+                    </div>
+                  </td>
+                  <td>
+                    <div class="bz-cap-list">
+                      @if (member.canAttestReceipt) {
+                        <span class="bz-cap-chip">Gate Receipts</span>
+                      }
+                      @if (member.canSubmitDailyReport) {
+                        <span class="bz-cap-chip">Daily Logs</span>
+                      }
+                      <span class="bz-cap-chip">Token v{{ member.tokenVersion }}</span>
+                    </div>
+                  </td>
+                  <td><app-status-badge [status]="member.status" /></td>
+                  <td style="text-align: right">
+                    @if (member.status === 'Active') {
+                      <div class="bz-row-actions">
+                        <button
+                          type="button"
+                          class="bz-btn bz-btn-secondary bz-btn-sm"
+                          (click)="openRoleEditor(member)"
+                        >
+                          Edit Role
+                        </button>
+                        <button
+                          type="button"
+                          class="bz-btn bz-btn-danger bz-btn-sm"
+                          (click)="requestRevoke(member)"
+                        >
+                          Revoke Access
+                        </button>
+                      </div>
+                    } @else {
+                      <span class="bz-muted">Revoked {{ member.revokedAt?.slice(0, 10) }}</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </article>
+  }
+</section>
+
+<!-- Slide-Over Drawer: Invite Staff Member -->
+@if (inviteDrawerOpen()) {
+  <div class="bz-drawer-backdrop" role="presentation" (click)="closeInviteDrawer()">
+    <section
+      class="bz-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Invite Staff Member"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="bz-drawer-header">
+        <div>
+          <h2 class="bz-card-title">Invite Staff Member</h2>
+          <p class="bz-page-subtitle">Dispatch a scoped onboarding invitation for a Site Supervisor, Engineer, or PM.</p>
+        </div>
+        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="closeInviteDrawer()">
+          <app-bz-icon name="x" [size]="16" />
+        </button>
+      </header>
+
+      <div class="bz-drawer-body bz-drawer-form">
+        <div>
+          <label class="bz-label" for="staff-name">Full Name *</label>
+          <input
+            id="staff-name"
+            type="text"
+            class="bz-input"
+            placeholder="e.g., Chaminda Silva"
+            [ngModel]="inviteeName()"
+            (ngModelChange)="inviteeName.set($event)"
+          />
+        </div>
+
+        <div class="bz-grid-2">
+          <div>
+            <label class="bz-label" for="staff-email">Work Email *</label>
+            <input
+              id="staff-email"
+              type="email"
+              class="bz-input"
+              placeholder="name@firm.lk"
+              [ngModel]="inviteeEmail()"
+              (ngModelChange)="inviteeEmail.set($event)"
+            />
+          </div>
+          <div>
+            <label class="bz-label" for="staff-phone">Mobile Number</label>
+            <input
+              id="staff-phone"
+              type="tel"
+              class="bz-input"
+              placeholder="+94 77 000 0000"
+              [ngModel]="inviteePhone()"
+              (ngModelChange)="inviteePhone.set($event)"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="bz-label" for="staff-role">Portal Role *</label>
+          <select
+            id="staff-role"
+            class="bz-select"
+            [ngModel]="inviteRole()"
+            (ngModelChange)="inviteRole.set($event)"
+          >
+            <option value="SiteSupervisor">Site Supervisor (Field Operations, Zero Commercial Access)</option>
+            <option value="SiteEngineer">Site Engineer (Field QA &amp; Drawings, Zero Commercial Access)</option>
+            <option value="ContractorPM">Contractor PM (Full Company Commercial &amp; Tender Access)</option>
+          </select>
+        </div>
+
+        <div>
+          <span class="bz-label">Assigned Construction Projects {{ inviteRole() !== 'ContractorPM' ? '*' : '(Optional for PM)' }}</span>
+          <div class="bz-checkbox-list">
+            @for (proj of snapshot()?.availableProjects ?? []; track proj.id) {
+              <label class="bz-check-row">
+                <input
+                  type="checkbox"
+                  [checked]="inviteProjectIds().includes(proj.id)"
+                  (change)="toggleProjectSelection(proj.id)"
+                />
+                <span>
+                  <strong>{{ proj.title }}</strong> · {{ proj.district }}
+                </span>
+              </label>
+            }
+          </div>
+        </div>
+
+        <div>
+          <label class="bz-label" for="staff-scope">Work Package Scope</label>
+          <input
+            id="staff-scope"
+            type="text"
+            class="bz-input"
+            [ngModel]="invitePackageScope()"
+            (ngModelChange)="invitePackageScope.set($event)"
+          />
+        </div>
+
+        <div class="bz-checkbox-list">
+          <label class="bz-check-row">
+            <input
+              type="checkbox"
+              [ngModel]="inviteCanAttest()"
+              (ngModelChange)="inviteCanAttest.set($event)"
+            />
+            <span>Can attest Gate Material Receipts</span>
+          </label>
+          <label class="bz-check-row">
+            <input
+              type="checkbox"
+              [ngModel]="inviteCanReport()"
+              (ngModelChange)="inviteCanReport.set($event)"
+            />
+            <span>Can submit Daily Site Reports &amp; Voice Logs</span>
+          </label>
+        </div>
+
+        <div class="bz-drawer-actions">
+          <button type="button" class="bz-btn bz-btn-secondary" (click)="closeInviteDrawer()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary"
+            [disabled]="saving()"
+            (click)="submitInvite()"
+          >
+            Send Onboarding Invite
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+}
+
+<!-- Slide-Over Drawer: Edit Staff Role -->
+@if (editingMember(); as member) {
+  <div class="bz-drawer-backdrop" role="presentation" (click)="closeRoleEditor()">
+    <section
+      class="bz-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Update Staff Role"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="bz-drawer-header">
+        <div>
+          <h2 class="bz-card-title">Edit Role &amp; Capabilities</h2>
+          <p class="bz-page-subtitle">{{ member.userName }} · {{ member.projectTitle }}</p>
+        </div>
+        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="closeRoleEditor()">
+          <app-bz-icon name="x" [size]="16" />
+        </button>
+      </header>
+
+      <div class="bz-drawer-body bz-drawer-form">
+        <div>
+          <label class="bz-label" for="edit-role">Assigned Role</label>
+          <select
+            id="edit-role"
+            class="bz-select"
+            [ngModel]="editRole()"
+            (ngModelChange)="editRole.set($event)"
+          >
+            <option value="SiteSupervisor">Site Supervisor</option>
+            <option value="SiteEngineer">Site Engineer</option>
+            <option value="ContractorPM">Contractor PM</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="bz-label" for="edit-scope">Work Package Scope</label>
+          <input
+            id="edit-scope"
+            type="text"
+            class="bz-input"
+            [ngModel]="editPackageScope()"
+            (ngModelChange)="editPackageScope.set($event)"
+          />
+        </div>
+
+        <div class="bz-checkbox-list">
+          <label class="bz-check-row">
+            <input
+              type="checkbox"
+              [ngModel]="editCanAttest()"
+              (ngModelChange)="editCanAttest.set($event)"
+            />
+            <span>Can attest Gate Material Receipts</span>
+          </label>
+          <label class="bz-check-row">
+            <input
+              type="checkbox"
+              [ngModel]="editCanReport()"
+              (ngModelChange)="editCanReport.set($event)"
+            />
+            <span>Can submit Daily Site Reports</span>
+          </label>
+        </div>
+
+        <div class="bz-drawer-actions">
+          <button type="button" class="bz-btn bz-btn-secondary" (click)="closeRoleEditor()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary"
+            [disabled]="saving()"
+            (click)="saveRoleUpdate()"
+          >
+            Save Changes
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+}
+
+<!-- Revoke Access Confirmation Modal (Mandatory Audit Note >= 5 chars) -->
+<app-confirm-modal
+  [isOpen]="revokeTarget() !== null"
+  title="Revoke Site Access"
+  [message]="'Immediately revoke ' + (revokeTarget()?.userName || '') + '\'s access to ' + (revokeTarget()?.projectTitle || '') + '. Active sessions will be invalidated by incrementing tokenVersion.'"
+  confirmLabel="Revoke Access"
+  variant="danger"
+  [requireReason]="true"
+  reasonLabel="Mandatory Audit Reason"
+  reasonPlaceholder="State reason for revoking site access (min 5 characters)..."
+  (confirmed)="confirmRevoke($event)"
+  (cancelled)="cancelRevoke()"
+/>

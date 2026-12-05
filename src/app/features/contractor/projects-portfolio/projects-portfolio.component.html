@@ -1,0 +1,350 @@
+<section class="bz-portfolio">
+  <header class="bz-page-header">
+    <div>
+      <h1 class="bz-page-title">Projects Portfolio</h1>
+      <p class="bz-page-subtitle">
+        Filter active, draft, handover, and completed construction sites, launch workspaces, or invite Project Owners via Mobile App.
+      </p>
+    </div>
+    <button type="button" class="bz-btn bz-btn-primary" (click)="openCreateDrawer()">
+      <app-bz-icon name="plus" [size]="16" />
+      <span>New Private Project</span>
+    </button>
+  </header>
+
+  <div class="bz-card bz-portfolio__toolbar">
+    <div class="bz-filter-pills" role="tablist" aria-label="Filter projects by status">
+      <button type="button" class="bz-pill-btn" [class.active]="filter() === 'ALL'" (click)="filter.set('ALL')">
+        All ({{ projects().length }})
+      </button>
+      <button type="button" class="bz-pill-btn" [class.active]="filter() === 'ACTIVE'" (click)="filter.set('ACTIVE')">
+        Active ({{ activeCount() }})
+      </button>
+      <button type="button" class="bz-pill-btn" [class.active]="filter() === 'DRAFT'" (click)="filter.set('DRAFT')">
+        Draft &amp; Private ({{ draftCount() }})
+      </button>
+      <button type="button" class="bz-pill-btn" [class.active]="filter() === 'HANDOVER'" (click)="filter.set('HANDOVER')">
+        Handover ({{ handoverCount() }})
+      </button>
+      <button type="button" class="bz-pill-btn" [class.active]="filter() === 'COMPLETED'" (click)="filter.set('COMPLETED')">
+        Completed ({{ completedCount() }})
+      </button>
+    </div>
+
+    <div class="bz-portfolio__search">
+      <app-bz-icon name="search" [size]="15" />
+      <input
+        type="search"
+        class="bz-input"
+        placeholder="Search project title, district, or owner..."
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+      />
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="bz-card">Loading construction portfolio...</div>
+  } @else if (filteredProjects().length === 0) {
+    <div class="bz-card">
+      <app-empty-state
+        icon="building"
+        title="No Projects Match This Filter"
+        description="Adjust your status filter or search query, or create a new private contractor-initiated build."
+        actionLabel="Create Private Project"
+        (action)="openCreateDrawer()"
+      />
+    </div>
+  } @else {
+    <div class="bz-grid-3">
+      @for (project of filteredProjects(); track project.id) {
+        <article class="bz-card bz-project-card">
+          <div class="bz-project-card__top">
+            <span class="bz-cat-chip">{{ project.category }}</span>
+            <app-status-badge [status]="project.status" />
+          </div>
+
+          <div class="bz-project-card__body">
+            <h2 class="bz-project-card__title">{{ project.title }}</h2>
+            <div class="bz-project-card__meta">
+              <span>{{ project.district }}</span>
+              <span>·</span>
+              <span>{{ project.sizeDescription }}</span>
+            </div>
+            <p class="bz-project-card__scope">{{ project.scopeSummary }}</p>
+          </div>
+
+          <div class="bz-project-card__owner">
+            <app-bz-icon name="user-check" [size]="14" />
+            <span>{{ project.ownerName || 'No Owner Linked Yet' }}</span>
+            @if (!project.ownerLinked) {
+              <span class="bz-unlinked-pill">Unlinked</span>
+            }
+          </div>
+
+          <div class="bz-project-card__finance">
+            <span class="bz-project-card__finance-label">Contract Value</span>
+            <strong class="bz-money">
+              @if ((project.approvedContractLkr ?? project.originalContractLkr) !== null) {
+                LKR {{ (project.approvedContractLkr ?? project.originalContractLkr) | number: '1.0-0' }}
+              } @else {
+                Pending BOQ
+              }
+            </strong>
+          </div>
+
+          <app-dual-progress-bar
+            [reportedPercent]="project.reportedProgressPercent"
+            [acceptedPercent]="project.acceptedProgressPercent"
+          />
+
+          <div class="bz-project-card__footer">
+            @if (!project.ownerLinked) {
+              <button
+                type="button"
+                class="bz-btn bz-btn-secondary bz-btn-sm"
+                (click)="openInviteDrawer(project.id)"
+              >
+                Invite Owner
+              </button>
+            } @else {
+              <span class="bz-date-hint">Target {{ project.targetCompletionDate }}</span>
+            }
+
+            <a
+              class="bz-btn bz-btn-primary bz-btn-sm"
+              [routerLink]="['/contractor/projects', project.id]"
+            >
+              <span>Open Workspace</span>
+              <app-bz-icon name="chevron-right" [size]="14" />
+            </a>
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>
+
+<!-- Slide-Over Drawer 1: Create Private Project -->
+@if (createDrawerOpen()) {
+  <div class="bz-drawer-backdrop" role="presentation" (click)="closeCreateDrawer()">
+    <section
+      class="bz-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="New Private Project"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="bz-drawer-header">
+        <div>
+          <h2 class="bz-card-title">New Private Project Draft</h2>
+          <p class="bz-page-subtitle">Create a contractor-initiated build and link the Owner later.</p>
+        </div>
+        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="closeCreateDrawer()">
+          <app-bz-icon name="x" [size]="16" />
+        </button>
+      </header>
+
+      <div class="bz-drawer-body bz-drawer-form">
+        <div>
+          <label class="bz-label" for="proj-title">Project Title *</label>
+          <input
+            id="proj-title"
+            type="text"
+            class="bz-input"
+            placeholder="e.g., Dehiwala Modern Townhouse Build"
+            [ngModel]="newTitle()"
+            (ngModelChange)="newTitle.set($event)"
+          />
+        </div>
+
+        <div class="bz-grid-2">
+          <div>
+            <label class="bz-label" for="proj-cat">Category</label>
+            <select
+              id="proj-cat"
+              class="bz-select"
+              [ngModel]="newCategory()"
+              (ngModelChange)="newCategory.set($event)"
+            >
+              <option value="Residential">Residential</option>
+              <option value="Commercial">Commercial</option>
+              <option value="Eco Villas">Eco Villas</option>
+              <option value="Renovations">Renovations</option>
+            </select>
+          </div>
+          <div>
+            <label class="bz-label" for="proj-dist">District *</label>
+            <input
+              id="proj-dist"
+              type="text"
+              class="bz-input"
+              placeholder="Colombo"
+              [ngModel]="newDistrict()"
+              (ngModelChange)="newDistrict.set($event)"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="bz-label" for="proj-addr">Private Site Address</label>
+          <input
+            id="proj-addr"
+            type="text"
+            class="bz-input"
+            placeholder="Street address (kept private until linked)"
+            [ngModel]="newAddress()"
+            (ngModelChange)="newAddress.set($event)"
+          />
+        </div>
+
+        <div class="bz-grid-2">
+          <div>
+            <label class="bz-label" for="proj-size">Size / Spec</label>
+            <input
+              id="proj-size"
+              type="text"
+              class="bz-input"
+              placeholder="e.g., 3,100 sq.ft · 2-Storey"
+              [ngModel]="newSize()"
+              (ngModelChange)="newSize.set($event)"
+            />
+          </div>
+          <div>
+            <label class="bz-label" for="proj-val">Est. Contract Value (LKR)</label>
+            <input
+              id="proj-val"
+              type="number"
+              min="0"
+              class="bz-input bz-money"
+              placeholder="Optional"
+              [ngModel]="newContractLkr()"
+              (ngModelChange)="newContractLkr.set($event)"
+            />
+          </div>
+        </div>
+
+        <div class="bz-grid-2">
+          <div>
+            <label class="bz-label" for="proj-start">Target Start Date</label>
+            <input
+              id="proj-start"
+              type="date"
+              class="bz-input"
+              [ngModel]="newStartDate()"
+              (ngModelChange)="newStartDate.set($event)"
+            />
+          </div>
+          <div>
+            <label class="bz-label" for="proj-end">Target Completion</label>
+            <input
+              id="proj-end"
+              type="date"
+              class="bz-input"
+              [ngModel]="newEndDate()"
+              (ngModelChange)="newEndDate.set($event)"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="bz-label" for="proj-scope">Scope Summary</label>
+          <textarea
+            id="proj-scope"
+            rows="3"
+            class="bz-textarea"
+            placeholder="Brief summary of civil, architectural, and MEP works..."
+            [ngModel]="newScope()"
+            (ngModelChange)="newScope.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="bz-drawer-actions">
+          <button type="button" class="bz-btn bz-btn-secondary" (click)="closeCreateDrawer()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary"
+            [disabled]="saving()"
+            (click)="submitPrivateProject()"
+          >
+            Create Project Draft
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+}
+
+<!-- Slide-Over Drawer 2: Invite Project Owner via Mobile App -->
+@if (inviteDrawerOpen()) {
+  <div class="bz-drawer-backdrop" role="presentation" (click)="closeInviteDrawer()">
+    <section
+      class="bz-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Invite Project Owner via Mobile App"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="bz-drawer-header">
+        <div>
+          <h2 class="bz-card-title">Invite Project Owner via Mobile App</h2>
+          <p class="bz-page-subtitle">Send a secure link so the Owner can claim and track this project.</p>
+        </div>
+        <button type="button" class="bz-btn bz-btn-ghost bz-btn-sm" (click)="closeInviteDrawer()">
+          <app-bz-icon name="x" [size]="16" />
+        </button>
+      </header>
+
+      <div class="bz-drawer-body bz-drawer-form">
+        <div>
+          <label class="bz-label" for="inv-owner-name">Project Owner Name *</label>
+          <input
+            id="inv-owner-name"
+            type="text"
+            class="bz-input"
+            placeholder="e.g., Anushka De Silva"
+            [ngModel]="inviteOwnerName()"
+            (ngModelChange)="inviteOwnerName.set($event)"
+          />
+        </div>
+        <div>
+          <label class="bz-label" for="inv-owner-email">Owner Email *</label>
+          <input
+            id="inv-owner-email"
+            type="email"
+            class="bz-input"
+            placeholder="owner@example.lk"
+            [ngModel]="inviteOwnerEmail()"
+            (ngModelChange)="inviteOwnerEmail.set($event)"
+          />
+        </div>
+        <div>
+          <label class="bz-label" for="inv-owner-note">Shared Scope Note</label>
+          <textarea
+            id="inv-owner-note"
+            rows="4"
+            class="bz-textarea"
+            [ngModel]="inviteScopeNote()"
+            (ngModelChange)="inviteScopeNote.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="bz-drawer-actions">
+          <button type="button" class="bz-btn bz-btn-secondary" (click)="closeInviteDrawer()">
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="bz-btn bz-btn-primary"
+            [disabled]="saving()"
+            (click)="submitOwnerInvite()"
+          >
+            Send Mobile App Invite
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+}

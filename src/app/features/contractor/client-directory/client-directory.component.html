@@ -1,0 +1,230 @@
+<section class="bz-clients">
+  <header class="bz-page-header">
+    <div>
+      <h1 class="bz-page-title">Clients &amp; Project Owners Directory</h1>
+      <p class="bz-page-subtitle">
+        Manage verified Project Owner relationships, communication channels, contract values, and linked construction portfolios.
+      </p>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="bz-card">Loading clients directory...</div>
+  } @else if (snapshot(); as data) {
+    <div class="bz-grid-3">
+      <article class="bz-kpi-card">
+        <span class="bz-kpi-label">Verified Clients</span>
+        <div class="bz-kpi-value">{{ data.verifiedClientsCount }}</div>
+        <span class="bz-kpi-sub">Linked via BuildZync Owner App</span>
+      </article>
+      <article class="bz-kpi-card bz-kpi-card--blue">
+        <span class="bz-kpi-label">Active Client Sites</span>
+        <div class="bz-kpi-value">{{ data.activeClientSitesCount }}</div>
+        <span class="bz-kpi-sub">Active &amp; handover-pending builds</span>
+      </article>
+      <article class="bz-kpi-card bz-kpi-card--emerald">
+        <span class="bz-kpi-label">Completed &amp; Handed Over</span>
+        <div class="bz-kpi-value">{{ data.completedHandedOverCount }}</div>
+        <span class="bz-kpi-sub">Formally acknowledged builds</span>
+      </article>
+    </div>
+
+    <div class="bz-clients__split">
+      <!-- LEFT CLIENT LIST -->
+      <aside class="bz-card bz-clients__list-panel">
+        <div class="bz-filter-pills" role="tablist" aria-label="Filter clients">
+          <button type="button" class="bz-pill-btn" [class.active]="filter() === 'ALL'" (click)="filter.set('ALL')">
+            All
+          </button>
+          <button type="button" class="bz-pill-btn" [class.active]="filter() === 'ACTIVE'" (click)="filter.set('ACTIVE')">
+            Active
+          </button>
+          <button type="button" class="bz-pill-btn" [class.active]="filter() === 'COMPLETED'" (click)="filter.set('COMPLETED')">
+            Completed
+          </button>
+        </div>
+
+        <div class="bz-clients__search">
+          <app-bz-icon name="search" [size]="15" />
+          <input
+            type="search"
+            class="bz-input"
+            placeholder="Search client name, email, or project..."
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+          />
+        </div>
+
+        <div class="bz-client-list">
+          @for (client of filteredClients(); track client.id) {
+            <button
+              type="button"
+              class="bz-client-card"
+              [class.is-selected]="selectedClient()?.id === client.id"
+              (click)="selectedClientId.set(client.id)"
+            >
+              <div class="bz-client-card__head">
+                <span class="bz-avatar">{{ initialsFor(client.fullName) }}</span>
+                <div class="bz-client-card__identity">
+                  <strong>{{ client.fullName }}</strong>
+                  <span>{{ client.email }}</span>
+                </div>
+              </div>
+              <div class="bz-client-card__meta">
+                <span
+                  class="bz-sync-chip"
+                  [class.bz-sync-chip--verified]="client.mobileAppSynced"
+                >
+                  {{ client.syncStatusLabel }}
+                </span>
+                <span>{{ client.districts.join(', ') }}</span>
+              </div>
+              <div class="bz-client-card__foot">
+                <span>{{ client.projects.length }} Project{{ client.projects.length === 1 ? '' : 's' }}</span>
+                <strong class="bz-money">LKR {{ client.totalContractPortfolioLkr | number: '1.0-0' }}</strong>
+              </div>
+            </button>
+          } @empty {
+            <app-empty-state
+              icon="briefcase"
+              title="No Clients Found"
+              description="Try clearing your search or switching filter tabs."
+            />
+          }
+        </div>
+      </aside>
+
+      <!-- RIGHT CLIENT INSPECTOR -->
+      <div class="bz-clients__inspector">
+        @if (selectedClient(); as client) {
+          <article class="bz-card">
+            <div class="bz-inspector-head">
+              <div class="bz-inspector-identity">
+                <span class="bz-avatar bz-avatar--lg">{{ initialsFor(client.fullName) }}</span>
+                <div>
+                  <div class="bz-inspector-title-row">
+                    <h2 class="bz-detail-title">{{ client.fullName }}</h2>
+                    <app-status-badge
+                      [status]="client.mobileAppSynced ? 'Verified' : 'Pending'"
+                      [customLabel]="client.syncStatusLabel"
+                    />
+                  </div>
+                  <div class="bz-inspector-contacts">
+                    <span>{{ client.email }}</span>
+                    <span>·</span>
+                    <span>{{ client.phone }}</span>
+                    <span>·</span>
+                    <span>{{ client.districts.join(', ') }}</span>
+                  </div>
+                </div>
+              </div>
+
+              @if (client.projects.length > 0) {
+                <a
+                  class="bz-btn bz-btn-primary bz-btn-sm"
+                  [routerLink]="['/contractor/projects', client.projects[0].projectId]"
+                  [queryParams]="{ chat: 'owner' }"
+                >
+                  <app-bz-icon name="message-square" [size]="15" />
+                  <span>Open Client Chat</span>
+                </a>
+              }
+            </div>
+
+            <div class="bz-fin-grid">
+              <div class="bz-fin-tile">
+                <span>Total Contract Portfolio</span>
+                <strong class="bz-money">LKR {{ client.totalContractPortfolioLkr | number: '1.0-0' }}</strong>
+              </div>
+              <div class="bz-fin-tile bz-fin-tile--success">
+                <span>Verified Cash Received</span>
+                <strong class="bz-money">LKR {{ client.verifiedCashReceivedLkr | number: '1.0-0' }}</strong>
+              </div>
+              <div class="bz-fin-tile bz-fin-tile--warn">
+                <span>Pending Claim Value</span>
+                <strong class="bz-money">LKR {{ client.pendingClaimValueLkr | number: '1.0-0' }}</strong>
+              </div>
+              <div class="bz-fin-tile">
+                <span>Active / Total Projects</span>
+                <strong>{{ client.activeProjectsCount }} / {{ client.projects.length }}</strong>
+              </div>
+            </div>
+          </article>
+
+          <article class="bz-card">
+            <div class="bz-section-head">
+              <div>
+                <h3 class="bz-card-title">Managed Construction Builds for {{ client.fullName }}</h3>
+                <p class="bz-page-subtitle">Direct links into project execution, finance claims, and client chat.</p>
+              </div>
+            </div>
+
+            <div class="bz-linked-projects">
+              @for (proj of client.projects; track proj.projectId) {
+                <div class="bz-linked-card">
+                  <div class="bz-linked-card__top">
+                    <div>
+                      <div class="bz-linked-card__title-row">
+                        <strong>{{ proj.title }}</strong>
+                        <app-status-badge [status]="proj.status" />
+                      </div>
+                      <div class="bz-linked-card__meta">
+                        <span>{{ proj.district }}</span>
+                        <span>·</span>
+                        <span>{{ proj.category }}</span>
+                        @if (proj.agreementVersion > 0) {
+                          <span>·</span>
+                          <span>Agreement v{{ proj.agreementVersion }}</span>
+                        }
+                      </div>
+                    </div>
+                    <div class="bz-linked-card__money">
+                      <strong class="bz-money">LKR {{ proj.contractValueLkr | number: '1.0-0' }}</strong>
+                      <span>Received: LKR {{ proj.verifiedCashReceivedLkr | number: '1.0-0' }}</span>
+                    </div>
+                  </div>
+
+                  <app-dual-progress-bar
+                    [reportedPercent]="proj.reportedProgressPercent"
+                    [acceptedPercent]="proj.acceptedProgressPercent"
+                  />
+
+                  <div class="bz-linked-card__actions">
+                    <a
+                      class="bz-btn bz-btn-secondary bz-btn-sm"
+                      [routerLink]="['/contractor/projects', proj.projectId]"
+                      [queryParams]="{ tab: 'finance' }"
+                    >
+                      Finance &amp; Claims
+                    </a>
+                    <a
+                      class="bz-btn bz-btn-secondary bz-btn-sm"
+                      [routerLink]="['/contractor/projects', proj.projectId]"
+                      [queryParams]="{ chat: 'owner' }"
+                    >
+                      Client Chat
+                    </a>
+                    <a
+                      class="bz-btn bz-btn-primary bz-btn-sm"
+                      [routerLink]="['/contractor/projects', proj.projectId]"
+                    >
+                      Open Workspace
+                    </a>
+                  </div>
+                </div>
+              }
+            </div>
+          </article>
+        } @else {
+          <div class="bz-card">
+            <app-empty-state
+              icon="briefcase"
+              title="Select a Client"
+              description="Choose a Project Owner from the directory to inspect their contact details and linked builds."
+            />
+          </div>
+        }
+      </div>
+    </div>
+  }
+</section>

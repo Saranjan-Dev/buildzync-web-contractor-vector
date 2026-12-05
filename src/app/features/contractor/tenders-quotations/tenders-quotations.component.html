@@ -1,0 +1,670 @@
+<section class="bz-tenders">
+  <header class="bz-page-header">
+    <div>
+      <h1 class="bz-page-title">Tenders, Direct Requests &amp; Agreements</h1>
+      <p class="bz-page-subtitle">
+        Respond to Project Owner invitations, acknowledge scope addenda, build itemised BOQ quotes, and execute dual-confirmed agreements.
+      </p>
+    </div>
+    <div class="bz-filter-pills" role="tablist" aria-label="Filter invitations by type">
+      <button
+        type="button"
+        class="bz-pill-btn"
+        [class.active]="filter() === 'ALL'"
+        (click)="filter.set('ALL')"
+      >
+        All ({{ bundles().length }})
+      </button>
+      <button
+        type="button"
+        class="bz-pill-btn"
+        [class.active]="filter() === 'TENDER'"
+        (click)="filter.set('TENDER')"
+      >
+        Competitive Tenders
+      </button>
+      <button
+        type="button"
+        class="bz-pill-btn"
+        [class.active]="filter() === 'DIRECT'"
+        (click)="filter.set('DIRECT')"
+      >
+        Direct Requests
+      </button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="bz-card">Loading incoming tenders and quotation history...</div>
+  } @else {
+    <div class="bz-tenders__split">
+      <!-- LEFT INBOX -->
+      <aside class="bz-card bz-tenders__inbox">
+        <div class="bz-inbox-search">
+          <app-bz-icon name="search" [size]="15" />
+          <input
+            type="search"
+            class="bz-input"
+            placeholder="Search tenders or district..."
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+          />
+        </div>
+
+        <div class="bz-inbox-list">
+          @for (bundle of filteredBundles(); track bundle.invitation.id) {
+            <button
+              type="button"
+              class="bz-inbox-card"
+              [class.is-selected]="selectedBundle()?.invitation?.id === bundle.invitation.id"
+              (click)="selectTender(bundle.invitation.id)"
+            >
+              <div class="bz-inbox-card__top">
+                <span class="bz-type-chip" [class.bz-type-chip--direct]="bundle.invitation.isDirectRequest">
+                  {{ bundle.invitation.isDirectRequest ? 'Direct Request' : 'Private Tender' }}
+                </span>
+                <app-status-badge
+                  [status]="bundle.agreement ? bundle.agreement.status : bundle.invitation.status"
+                />
+              </div>
+              <div class="bz-inbox-card__title">{{ bundle.invitation.projectTitle }}</div>
+              <div class="bz-inbox-card__meta">
+                <span>{{ bundle.invitation.projectDistrict }}</span>
+                <span>·</span>
+                <span>{{ bundle.invitation.projectCategory }}</span>
+              </div>
+              <div class="bz-inbox-card__foot">
+                <span>Closes {{ bundle.invitation.expiresAt.slice(0, 10) }}</span>
+                @if (bundle.invitation.acknowledgedScopeVersion < bundle.invitation.scopeVersion) {
+                  <span class="bz-addendum-pill">Addendum v{{ bundle.invitation.scopeVersion }}</span>
+                }
+              </div>
+            </button>
+          } @empty {
+            <app-empty-state
+              icon="clipboard"
+              title="No Matching Invitations"
+              description="Try clearing the search query or switching filter tabs."
+            />
+          }
+        </div>
+      </aside>
+
+      <!-- RIGHT DETAIL & COMPOSER -->
+      <div class="bz-tenders__detail">
+        @if (selectedBundle(); as bundle) {
+          <!-- 4-Step Lifecycle Stepper -->
+          <div class="bz-card bz-stepper-card">
+            <div class="bz-stepper">
+              <div class="bz-step" [class.is-done]="currentLifecycleStep() > 1" [class.is-active]="currentLifecycleStep() === 1">
+                <span class="bz-step__num">1</span>
+                <span>Invite &amp; Brief</span>
+              </div>
+              <div class="bz-step" [class.is-done]="currentLifecycleStep() > 2" [class.is-active]="currentLifecycleStep() === 2">
+                <span class="bz-step__num">2</span>
+                <span>BOQ Quote</span>
+              </div>
+              <div class="bz-step" [class.is-done]="currentLifecycleStep() > 3" [class.is-active]="currentLifecycleStep() === 3">
+                <span class="bz-step__num">3</span>
+                <span>Agreement</span>
+              </div>
+              <div class="bz-step" [class.is-done]="currentLifecycleStep() === 4" [class.is-active]="currentLifecycleStep() === 4">
+                <span class="bz-step__num">4</span>
+                <span>Active</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Addendum Acknowledgement Gate -->
+          @if (needsAddendumAck()) {
+            <div class="bz-banner bz-banner--warning bz-addendum-banner">
+              <app-bz-icon name="alert-triangle" [size]="18" />
+              <div class="bz-addendum-banner__body">
+                <strong>Scope Addendum v{{ bundle.invitation.scopeVersion }} Requires Acknowledgement</strong>
+                @for (note of bundle.invitation.addendumNotes; track note.version) {
+                  <p class="bz-addendum-note">
+                    v{{ note.version }} ({{ note.issuedAt.slice(0, 10) }}): {{ note.note }}
+                  </p>
+                }
+              </div>
+              <button
+                type="button"
+                class="bz-btn bz-btn-primary bz-btn-sm"
+                [disabled]="saving()"
+                (click)="acknowledgeAddendum()"
+              >
+                Acknowledge v{{ bundle.invitation.scopeVersion }}
+              </button>
+            </div>
+          }
+
+          <!-- Brief & Invitation Header -->
+          <article class="bz-card">
+            <div class="bz-detail-head">
+              <div>
+                <div class="bz-detail-head__tags">
+                  <span class="bz-type-chip" [class.bz-type-chip--direct]="bundle.invitation.isDirectRequest">
+                    {{ bundle.invitation.isDirectRequest ? 'Direct Request' : 'Private Tender' }}
+                  </span>
+                  <app-status-badge [status]="bundle.invitation.status" />
+                  <span class="bz-scope-tag">Scope v{{ bundle.invitation.scopeVersion }}</span>
+                </div>
+                <h2 class="bz-detail-title">{{ bundle.invitation.projectTitle }}</h2>
+                <p class="bz-page-subtitle">
+                  {{ bundle.invitation.projectDistrict }} · {{ bundle.invitation.projectCategory }} · Ref {{ bundle.invitation.id }}
+                </p>
+              </div>
+              <div class="bz-budget-box">
+                <span class="bz-budget-box__label">Disclosed Owner Budget</span>
+                <strong class="bz-money">
+                  @if (bundle.invitation.ownerBudgetDisclosedLkr !== null) {
+                    LKR {{ bundle.invitation.ownerBudgetDisclosedLkr | number: '1.0-0' }}
+                  } @else {
+                    Undisclosed
+                  }
+                </strong>
+              </div>
+            </div>
+
+            <div class="bz-meta-grid">
+              <div>
+                <span class="bz-meta-label">Invited On</span>
+                <strong>{{ bundle.invitation.sentAt.slice(0, 10) }}</strong>
+              </div>
+              <div>
+                <span class="bz-meta-label">Submission Deadline</span>
+                <strong>{{ bundle.invitation.expiresAt.slice(0, 10) }}</strong>
+              </div>
+              <div>
+                <span class="bz-meta-label">Award Window Closes</span>
+                <strong>{{ bundle.invitation.awardClosesAt.slice(0, 10) }}</strong>
+              </div>
+              <div>
+                <span class="bz-meta-label">Required Quote Validity</span>
+                <strong>{{ bundle.invitation.acceptanceValidityDays }} days</strong>
+              </div>
+            </div>
+
+            @if (bundle.invitation.status === 'PendingResponse') {
+              <div class="bz-invite-actions">
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-primary"
+                  [disabled]="saving()"
+                  (click)="acceptInvitation()"
+                >
+                  <app-bz-icon name="check-circle" [size]="16" />
+                  <span>Accept Invitation to Bid</span>
+                </button>
+                <button
+                  type="button"
+                  class="bz-btn bz-btn-danger"
+                  [disabled]="saving()"
+                  (click)="declinePanelOpen.set(!declinePanelOpen())"
+                >
+                  Decline Invitation
+                </button>
+              </div>
+
+              @if (declinePanelOpen()) {
+                <div class="bz-subpanel">
+                  <h3 class="bz-card-title">Decline Tender Invitation</h3>
+                  <div class="bz-form-row">
+                    <div>
+                      <label class="bz-label" for="decline-code">Reason Code</label>
+                      <select
+                        id="decline-code"
+                        class="bz-select"
+                        [ngModel]="declineReasonCode()"
+                        (ngModelChange)="declineReasonCode.set($event)"
+                      >
+                        <option value="CapacityFull">Current Crew Capacity Full</option>
+                        <option value="OutOfDistrict">Outside Service District</option>
+                        <option value="ScopeMismatch">Scope / Specialty Mismatch</option>
+                        <option value="TimelineUnfeasible">Target Timeline Unfeasible</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="bz-label" for="decline-explanation">Explanation *</label>
+                      <input
+                        id="decline-explanation"
+                        type="text"
+                        class="bz-input"
+                        placeholder="Provide a brief explanation for the Project Owner..."
+                        [ngModel]="declineExplanation()"
+                        (ngModelChange)="declineExplanation.set($event)"
+                      />
+                    </div>
+                  </div>
+                  <div class="bz-subpanel__actions">
+                    <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="declinePanelOpen.set(false)">
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-danger bz-btn-sm"
+                      [disabled]="saving() || declineExplanation().trim().length < 5"
+                      (click)="submitDecline()"
+                    >
+                      Confirm Decline
+                    </button>
+                  </div>
+                </div>
+              }
+            } @else if (bundle.invitation.status === 'Declined' && bundle.invitation.declineReason) {
+              <div class="bz-banner bz-banner--danger bz-mt-3">
+                <app-bz-icon name="alert-triangle" [size]="16" />
+                <span>Declined: {{ bundle.invitation.declineReason }}</span>
+              </div>
+            }
+          </article>
+
+          <!-- STEP 3 & 4: AGREEMENT DUAL-CONFIRMATION -->
+          @if (bundle.agreement; as agr) {
+            <article class="bz-card">
+              <div class="bz-section-head">
+                <div>
+                  <h3 class="bz-card-title">Construction Agreement (v{{ agr.version }})</h3>
+                  <p class="bz-page-subtitle">
+                    BuildZync Dual Digital Sign-Off Protocol · Both Owner and Contractor PM must confirm before site activation.
+                  </p>
+                </div>
+                <app-status-badge [status]="agr.status" />
+              </div>
+
+              <div class="bz-meta-grid">
+                <div>
+                  <span class="bz-meta-label">Agreed Contract Sum</span>
+                  <strong class="bz-money">LKR {{ agr.originalAgreedContractLkr | number: '1.0-0' }}</strong>
+                </div>
+                <div>
+                  <span class="bz-meta-label">Contract Duration</span>
+                  <strong>{{ agr.durationDays }} days</strong>
+                </div>
+                <div>
+                  <span class="bz-meta-label">Owner Confirmation</span>
+                  <strong>{{ agr.ownerConfirmedAt ? agr.ownerConfirmedAt.slice(0, 10) : 'Pending' }}</strong>
+                </div>
+                <div>
+                  <span class="bz-meta-label">Contractor Confirmation</span>
+                  <strong>{{ agr.contractorConfirmedAt ? agr.contractorConfirmedAt.slice(0, 10) : 'Pending' }}</strong>
+                </div>
+              </div>
+
+              @if (agr.returnReason) {
+                <div class="bz-banner bz-banner--warning bz-mt-3">
+                  <app-bz-icon name="alert-triangle" [size]="16" />
+                  <span>Returned for Amendment: {{ agr.returnReason }}</span>
+                </div>
+              }
+
+              @if (agr.status === 'DualConfirmed') {
+                <div class="bz-banner bz-banner--success bz-mt-3 bz-agreement-active">
+                  <app-bz-icon name="check-circle" [size]="18" />
+                  <div class="bz-agreement-active__copy">
+                    <strong>Agreement Dual-Confirmed — Project Active</strong>
+                    <span>Site execution workspace is now unlocked for WBS planning, staff assignment, and milestone claims.</span>
+                  </div>
+                  <a class="bz-btn bz-btn-success bz-btn-sm" [routerLink]="['/contractor/projects', bundle.invitation.projectId]">
+                    Open Project Workspace
+                  </a>
+                </div>
+              } @else {
+                <div class="bz-invite-actions">
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-success"
+                    [disabled]="saving()"
+                    (click)="confirmAgreement()"
+                  >
+                    <app-bz-icon name="check-circle" [size]="16" />
+                    <span>Counter-Confirm Agreement</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="bz-btn bz-btn-secondary"
+                    [disabled]="saving()"
+                    (click)="returnAgreementOpen.set(!returnAgreementOpen())"
+                  >
+                    Return for Amendment
+                  </button>
+                </div>
+
+                @if (returnAgreementOpen()) {
+                  <div class="bz-subpanel">
+                    <label class="bz-label" for="agr-return-reason">Amendment Note for Project Owner *</label>
+                    <textarea
+                      id="agr-return-reason"
+                      rows="2"
+                      class="bz-textarea"
+                      placeholder="Specify clauses or schedule items requiring amendment..."
+                      [ngModel]="agreementReturnReason()"
+                      (ngModelChange)="agreementReturnReason.set($event)"
+                    ></textarea>
+                    <div class="bz-subpanel__actions">
+                      <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="returnAgreementOpen.set(false)">
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-danger bz-btn-sm"
+                        [disabled]="saving() || agreementReturnReason().trim().length < 5"
+                        (click)="submitAgreementReturn()"
+                      >
+                        Send Amendment Request
+                      </button>
+                    </div>
+                  </div>
+                }
+              }
+            </article>
+          }
+
+          <!-- STEP 2: QUOTATION COMPOSER & BOQ SUMMARY -->
+          @if (bundle.invitation.status === 'Accepted') {
+            <article class="bz-card">
+              <div class="bz-section-head">
+                <div>
+                  <h3 class="bz-card-title">BOQ Quotation &amp; Revisions</h3>
+                  <p class="bz-page-subtitle">
+                    Leave an item price blank to mark it strictly as <strong>Unpriced</strong> (excluded from total, never coerced to LKR 0).
+                  </p>
+                </div>
+                <div class="bz-quote-header-actions">
+                  @if (!composerOpen()) {
+                    @if (latestQuotation(); as q) {
+                      @if (q.status === 'Draft') {
+                        <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="openNewQuotationComposer()">
+                          Resume Draft v{{ q.version }}
+                        </button>
+                      } @else if (!bundle.agreement) {
+                        <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="startRevision(q)">
+                          Create Revised Quote (v{{ q.version + 1 }})
+                        </button>
+                      }
+                    } @else {
+                      <button type="button" class="bz-btn bz-btn-primary bz-btn-sm" (click)="openNewQuotationComposer()">
+                        <app-bz-icon name="plus" [size]="15" />
+                        <span>Compose BOQ Quotation</span>
+                      </button>
+                    }
+                  }
+                </div>
+              </div>
+
+              @if (composerOpen()) {
+                <div class="bz-composer">
+                  <div class="bz-composer__meta">
+                    <div>
+                      <label class="bz-label" for="quote-duration">Estimated Duration (Days)</label>
+                      <input
+                        id="quote-duration"
+                        type="number"
+                        min="1"
+                        class="bz-input"
+                        [ngModel]="durationDays()"
+                        (ngModelChange)="durationDays.set($event)"
+                      />
+                    </div>
+                    <div>
+                      <label class="bz-label" for="quote-validity">Quote Validity (Days)</label>
+                      <input
+                        id="quote-validity"
+                        type="number"
+                        min="7"
+                        class="bz-input"
+                        [ngModel]="validityDays()"
+                        (ngModelChange)="validityDays.set($event)"
+                      />
+                    </div>
+                    <div class="bz-composer__total">
+                      <span class="bz-meta-label">Computed BOQ Total</span>
+                      <strong class="bz-money bz-composer__total-val">
+                        LKR {{ composerTotalLkr() | number: '1.0-0' }}
+                      </strong>
+                    </div>
+                  </div>
+
+                  @if (composerUnpricedCount() > 0) {
+                    <div class="bz-banner bz-banner--warning">
+                      <app-bz-icon name="alert-triangle" [size]="16" />
+                      <span>
+                        {{ composerUnpricedCount() }} line item(s) currently marked <strong>Unpriced</strong>. Unpriced items are clearly flagged to the Owner and excluded from the LKR sum.
+                      </span>
+                    </div>
+                  }
+
+                  <div class="bz-table-wrap">
+                    <table class="bz-table">
+                      <thead>
+                        <tr>
+                          <th>Work Section / Item Title</th>
+                          <th>Specification / Description</th>
+                          <th style="width: 170px">Amount (LKR)</th>
+                          <th style="width: 56px"></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (line of editableLines(); track line.id) {
+                          <tr>
+                            <td>
+                              <input
+                                type="text"
+                                class="bz-input"
+                                placeholder="e.g., Substructure & Foundation"
+                                [value]="line.title"
+                                (input)="updateLineField(line.id, 'title', $any($event.target).value)"
+                              />
+                            </td>
+                            <td>
+                              <input
+                                type="text"
+                                class="bz-input"
+                                placeholder="Scope details or allowance notes..."
+                                [value]="line.description"
+                                (input)="updateLineField(line.id, 'description', $any($event.target).value)"
+                              />
+                            </td>
+                            <td>
+                              <input
+                                type="number"
+                                min="0"
+                                class="bz-input bz-money"
+                                placeholder="Unpriced"
+                                [value]="line.amountText"
+                                (input)="updateLineField(line.id, 'amountText', $any($event.target).value)"
+                              />
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                class="bz-btn bz-btn-ghost bz-btn-sm"
+                                aria-label="Remove line item"
+                                (click)="removeLineItem(line.id)"
+                              >
+                                <app-bz-icon name="x" [size]="15" />
+                              </button>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div>
+                    <button type="button" class="bz-btn bz-btn-secondary bz-btn-sm" (click)="addLineItem()">
+                      <app-bz-icon name="plus" [size]="14" />
+                      <span>Add BOQ Line Item</span>
+                    </button>
+                  </div>
+
+                  <div class="bz-grid-2">
+                    <div>
+                      <label class="bz-label" for="quote-inclusions">Inclusions (one per line)</label>
+                      <textarea
+                        id="quote-inclusions"
+                        rows="3"
+                        class="bz-textarea"
+                        [ngModel]="inclusionsText()"
+                        (ngModelChange)="inclusionsText.set($event)"
+                      ></textarea>
+                    </div>
+                    <div>
+                      <label class="bz-label" for="quote-exclusions">Exclusions (one per line)</label>
+                      <textarea
+                        id="quote-exclusions"
+                        rows="3"
+                        class="bz-textarea"
+                        [ngModel]="exclusionsText()"
+                        (ngModelChange)="exclusionsText.set($event)"
+                      ></textarea>
+                    </div>
+                  </div>
+
+                  <div class="bz-composer__footer">
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-ghost"
+                      (click)="composerOpen.set(false)"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-secondary"
+                      [disabled]="saving()"
+                      (click)="saveQuotation(false)"
+                    >
+                      Save Draft
+                    </button>
+                    <button
+                      type="button"
+                      class="bz-btn bz-btn-primary"
+                      [disabled]="saving() || needsAddendumAck()"
+                      (click)="saveQuotation(true)"
+                    >
+                      {{ revisingQuotationId() ? 'Submit Revised Quotation' : 'Submit Formal Quotation' }}
+                    </button>
+                  </div>
+                </div>
+              } @else if (latestQuotation(); as quote) {
+                <div class="bz-quote-summary">
+                  <div class="bz-quote-summary__bar">
+                    <div class="bz-quote-summary__left">
+                      <strong>Quotation v{{ quote.version }}</strong>
+                      <app-status-badge [status]="quote.status" />
+                      <span class="bz-scope-tag">Scope v{{ quote.scopeVersion }}</span>
+                    </div>
+                    <div class="bz-quote-summary__right">
+                      <span>{{ quote.durationDays }} days · Valid {{ quote.validityDays }}d</span>
+                      <strong class="bz-money bz-quote-total">
+                        LKR {{ quote.totalAmountLkr | number: '1.0-0' }}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div class="bz-table-wrap">
+                    <table class="bz-table">
+                      <thead>
+                        <tr>
+                          <th>Work Section</th>
+                          <th>Description</th>
+                          <th style="text-align: right">Amount (LKR)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (li of quote.lineItems; track li.id) {
+                          <tr>
+                            <td><strong>{{ li.title }}</strong></td>
+                            <td>{{ li.description }}</td>
+                            <td style="text-align: right">
+                              @if (li.amountLkr !== null) {
+                                <span class="bz-money">LKR {{ li.amountLkr | number: '1.0-0' }}</span>
+                              } @else {
+                                <span class="bz-unpriced-tag">Unpriced</span>
+                              }
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+
+                  @if (bundle.quotations.length > 1) {
+                    <div class="bz-version-strip">
+                      <span class="bz-meta-label">Revision History:</span>
+                      @for (v of bundle.quotations; track v.id) {
+                        <span class="bz-version-pill">
+                          v{{ v.version }} · {{ v.status }} · LKR {{ v.totalAmountLkr | number: '1.0-0' }}
+                        </span>
+                      }
+                    </div>
+                  }
+
+                  <!-- Clarifications Thread -->
+                  <div class="bz-clarifications">
+                    <h4 class="bz-card-title">Owner–Contractor Clarifications</h4>
+                    @if (quote.clarifications.length === 0) {
+                      <p class="bz-page-subtitle">No technical clarifications exchanged yet.</p>
+                    } @else {
+                      <div class="bz-clarifications__list">
+                        @for (msg of quote.clarifications; track msg.id) {
+                          <div
+                            class="bz-clarification-msg"
+                            [class.bz-clarification-msg--pm]="msg.senderRole === 'ContractorPM'"
+                          >
+                            <div class="bz-clarification-msg__head">
+                              <strong>{{ msg.senderName }}</strong>
+                              <span>{{ msg.senderRole }} · {{ msg.timestamp.slice(0, 10) }}</span>
+                            </div>
+                            <p>{{ msg.message }}</p>
+                          </div>
+                        }
+                      </div>
+                    }
+
+                    <div class="bz-clarifications__input">
+                      <input
+                        type="text"
+                        class="bz-input"
+                        placeholder="Reply or ask a clarification about drawings / BOQ..."
+                        [ngModel]="clarificationMessage()"
+                        (ngModelChange)="clarificationMessage.set($event)"
+                        (keyup.enter)="sendClarification()"
+                      />
+                      <button
+                        type="button"
+                        class="bz-btn bz-btn-secondary"
+                        [disabled]="saving() || !clarificationMessage().trim()"
+                        (click)="sendClarification()"
+                      >
+                        Send
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              } @else {
+                <app-empty-state
+                  icon="file-text"
+                  title="No Quotation Composed Yet"
+                  description="Start an itemised BOQ quotation to price this accepted tender invitation."
+                  actionLabel="Compose BOQ Quotation"
+                  (action)="openNewQuotationComposer()"
+                />
+              }
+            </article>
+          }
+        } @else {
+          <div class="bz-card">
+            <app-empty-state
+              icon="clipboard"
+              title="Select a Tender Invitation"
+              description="Choose an incoming tender or direct request from the inbox to inspect its brief and BOQ."
+            />
+          </div>
+        }
+      </div>
+    </div>
+  }
+</section>

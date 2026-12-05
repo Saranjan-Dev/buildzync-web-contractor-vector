@@ -1,0 +1,241 @@
+<section class="bz-dashboard">
+  <header class="bz-page-header">
+    <div>
+      <h1 class="bz-page-title">Contractor Command Dashboard</h1>
+      <p class="bz-page-subtitle">
+        Executive overview of active construction sites, tender pipeline, team access, and immediate PM actions.
+      </p>
+    </div>
+    <div class="bz-dashboard__header-actions">
+      <a class="bz-btn bz-btn-secondary" routerLink="/contractor/tenders">
+        <app-bz-icon name="clipboard" [size]="16" />
+        <span>Review Tenders</span>
+      </a>
+      <a class="bz-btn bz-btn-primary" routerLink="/contractor/projects">
+        <app-bz-icon name="plus" [size]="16" />
+        <span>Manage Projects</span>
+      </a>
+    </div>
+  </header>
+
+  @if (showVerificationBanner()) {
+    <div class="bz-banner bz-banner--warning bz-dashboard__banner">
+      <app-bz-icon name="alert-triangle" [size]="18" />
+      <div class="bz-dashboard__banner-copy">
+        <strong>Business Verification Status: {{ snapshot()?.verificationState || session.verificationState() }}</strong>
+        <span>
+          Complete your BRN and CIDA verification profile to unlock public directory discovery and incoming Owner tenders.
+        </span>
+      </div>
+      <a class="bz-btn bz-btn-secondary bz-btn-sm" routerLink="/contractor/verification">
+        Open Verification
+      </a>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="bz-grid-3">
+      <div class="bz-kpi-card bz-skeleton-card">Loading portfolio metrics...</div>
+      <div class="bz-kpi-card bz-skeleton-card">Loading tender pipeline...</div>
+      <div class="bz-kpi-card bz-skeleton-card">Loading workforce overview...</div>
+    </div>
+  } @else if (snapshot(); as data) {
+    <div class="bz-grid-3 bz-dashboard__kpis">
+      <article class="bz-kpi-card">
+        <div class="bz-kpi-head">
+          <span class="bz-kpi-label">Active Construction Portfolio</span>
+          <span class="bz-kpi-icon bz-kpi-icon--orange">
+            <app-bz-icon name="building" [size]="18" />
+          </span>
+        </div>
+        <div class="bz-kpi-value bz-money">
+          LKR {{ data.kpis.totalPortfolioValueLkr | number: '1.0-0' }}
+        </div>
+        <div class="bz-kpi-meta">
+          <span><strong>{{ data.kpis.activeProjectsCount }}</strong> active sites</span>
+          <span>·</span>
+          <span>Cash received: LKR {{ data.kpis.verifiedCashReceivedLkr | number: '1.0-0' }}</span>
+        </div>
+      </article>
+
+      <article class="bz-kpi-card bz-kpi-card--blue">
+        <div class="bz-kpi-head">
+          <span class="bz-kpi-label">Tenders &amp; Agreements Pipeline</span>
+          <span class="bz-kpi-icon bz-kpi-icon--blue">
+            <app-bz-icon name="clipboard" [size]="18" />
+          </span>
+        </div>
+        <div class="bz-kpi-value">
+          {{ data.kpis.openInvitationsCount }} Open Invites
+        </div>
+        <div class="bz-kpi-meta">
+          <span><strong>{{ data.kpis.submittedQuotesCount }}</strong> submitted quotes</span>
+          <span>·</span>
+          <span><strong>{{ data.kpis.pendingAgreementsCount }}</strong> pending agreements</span>
+        </div>
+      </article>
+
+      <article class="bz-kpi-card bz-kpi-card--emerald">
+        <div class="bz-kpi-head">
+          <span class="bz-kpi-label">Site Staff &amp; Field Readiness</span>
+          <span class="bz-kpi-icon bz-kpi-icon--emerald">
+            <app-bz-icon name="users" [size]="18" />
+          </span>
+        </div>
+        <div class="bz-kpi-value">
+          {{ data.kpis.activeStaffCount }} Active Staff
+        </div>
+        <div class="bz-kpi-meta">
+          <span><strong>{{ data.actionQueue.length }}</strong> immediate PM actions</span>
+          <span>·</span>
+          <span>{{ data.kpis.openSiteIssuesCount }} open site items</span>
+        </div>
+      </article>
+    </div>
+
+    <div class="bz-dashboard__split">
+      <section class="bz-card">
+        <div class="bz-section-head">
+          <div>
+            <h2 class="bz-card-title">Active Projects Overview</h2>
+            <p class="bz-page-subtitle">
+              Reported field progress vs Owner-accepted progress across active builds.
+            </p>
+          </div>
+          <a class="bz-btn bz-btn-ghost bz-btn-sm" routerLink="/contractor/projects">
+            <span>View All</span>
+            <app-bz-icon name="chevron-right" [size]="14" />
+          </a>
+        </div>
+
+        @if (data.activeProjects.length === 0) {
+          <app-empty-state
+            icon="building"
+            title="No Active Projects Yet"
+            description="Accept a tender, confirm an agreement, or start a private contractor-initiated build."
+            actionLabel="Go to Projects Portfolio"
+          />
+        } @else {
+          <div class="bz-project-rows">
+            @for (project of data.activeProjects; track project.id) {
+              <article class="bz-project-row">
+                <div class="bz-project-row__top">
+                  <div>
+                    <div class="bz-project-row__title-wrap">
+                      <a
+                        class="bz-project-row__title"
+                        [routerLink]="['/contractor/projects', project.id]"
+                      >
+                        {{ project.title }}
+                      </a>
+                      <app-status-badge [status]="project.status" />
+                    </div>
+                    <div class="bz-project-row__meta">
+                      <span>{{ project.district }}</span>
+                      <span>·</span>
+                      <span>{{ project.category }}</span>
+                      <span>·</span>
+                      <span>{{ project.ownerName || 'Private Draft' }}</span>
+                    </div>
+                  </div>
+                  <div class="bz-project-row__value">
+                    <span class="bz-project-row__value-label">Contract Value</span>
+                    <strong class="bz-money">
+                      LKR {{ (project.approvedContractLkr ?? project.originalContractLkr ?? 0) | number: '1.0-0' }}
+                    </strong>
+                  </div>
+                </div>
+
+                <app-dual-progress-bar
+                  [reportedPercent]="project.reportedProgressPercent"
+                  [acceptedPercent]="project.acceptedProgressPercent"
+                />
+
+                <div class="bz-project-row__footer">
+                  <span class="bz-origin-chip">
+                    {{ project.originType === 'OwnerOriginated' ? 'Owner Tendered' : 'Contractor Initiated' }}
+                  </span>
+                  <div class="bz-project-row__links">
+                    <a
+                      class="bz-btn bz-btn-secondary bz-btn-sm"
+                      [routerLink]="['/contractor/projects', project.id]"
+                      [queryParams]="{ tab: 'finance' }"
+                    >
+                      Finance
+                    </a>
+                    <a
+                      class="bz-btn bz-btn-primary bz-btn-sm"
+                      [routerLink]="['/contractor/projects', project.id]"
+                    >
+                      Open Workspace
+                    </a>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <aside class="bz-card">
+        <div class="bz-section-head">
+          <div>
+            <h2 class="bz-card-title">Immediate Action Queue</h2>
+            <p class="bz-page-subtitle">Pending tenders, agreements &amp; closeout tasks.</p>
+          </div>
+          <span class="bz-count-pill">{{ data.actionQueue.length }}</span>
+        </div>
+
+        @if (data.actionQueue.length === 0) {
+          <app-empty-state
+            icon="check-circle"
+            title="Queue Clear"
+            description="No pending tender responses, agreements, or urgent approvals."
+          />
+        } @else {
+          <div class="bz-action-list">
+            @for (item of data.actionQueue; track item.id) {
+              <a
+                class="bz-action-item"
+                [class.bz-action-item--high]="item.priority === 'high'"
+                [routerLink]="item.targetRoute"
+                [queryParams]="item.queryParams ?? null"
+              >
+                <div class="bz-action-item__head">
+                  <span class="bz-action-cat">{{ item.category }}</span>
+                  <span class="bz-action-due">{{ item.dueLabel }}</span>
+                </div>
+                <div class="bz-action-item__title">{{ item.title }}</div>
+                <p class="bz-action-item__sub">{{ item.subtitle }}</p>
+              </a>
+            }
+          </div>
+        }
+      </aside>
+    </div>
+
+    <section class="bz-card bz-dashboard__quick">
+      <div class="bz-section-head">
+        <div>
+          <h2 class="bz-card-title">Quick Links</h2>
+          <p class="bz-page-subtitle">Direct shortcuts to core Contractor PM workspaces.</p>
+        </div>
+      </div>
+
+      <div class="bz-grid-3">
+        @for (link of quickLinks; track link.route) {
+          <a class="bz-quick-card" [routerLink]="link.route">
+            <span class="bz-quick-card__icon">
+              <app-bz-icon [name]="link.icon" [size]="18" />
+            </span>
+            <div class="bz-quick-card__copy">
+              <strong>{{ link.label }}</strong>
+              <span>{{ link.description }}</span>
+            </div>
+            <app-bz-icon name="chevron-right" [size]="16" />
+          </a>
+        }
+      </div>
+    </section>
+  }
+</section>

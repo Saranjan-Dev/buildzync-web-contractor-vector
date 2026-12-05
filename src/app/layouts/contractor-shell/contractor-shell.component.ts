@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
@@ -11,6 +11,7 @@ import {
 import { filter, map, startWith } from 'rxjs';
 import { AuthSessionService } from '../../core/services/auth-session.service';
 import { AuthService } from '../../core/services/auth.service';
+import { ProjectPortfolioService } from '../../core/services/project-portfolio.service';
 import type { LocaleCode } from '../../data/models';
 import {
   BzIconComponent,
@@ -41,11 +42,22 @@ interface ShellNavItem {
   templateUrl: './contractor-shell.component.html',
   styleUrl: './contractor-shell.component.scss',
 })
-export class ContractorShellComponent {
+export class ContractorShellComponent implements OnInit {
   readonly session = inject(AuthSessionService);
   private readonly authService = inject(AuthService);
+  private readonly portfolioService = inject(ProjectPortfolioService);
   private readonly router = inject(Router);
   private readonly activatedRoute = inject(ActivatedRoute);
+
+  ngOnInit(): void {
+    if (this.session.activeProjectsSummary().length === 0) {
+      this.portfolioService.getProjects().subscribe({
+        error: () => {
+          // Non-blocking sidebar hydration failure.
+        },
+      });
+    }
+  }
 
   readonly mobileNavOpen = signal<boolean>(false);
   readonly notifDrawerOpen = signal<boolean>(false);

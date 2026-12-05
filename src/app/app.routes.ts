@@ -92,7 +92,7 @@ export const routes: Routes = [
         canActivate: [roleGuard(['ContractorPM'])],
         loadComponent: () =>
           import(
-            './features/contractor-dashboard/presentation/pages/contractor-dashboard.component'
+            './features/contractor/contractor-dashboard/contractor-dashboard.component'
           ).then((m) => m.ContractorDashboardComponent),
       },
       {
@@ -109,9 +109,9 @@ export const routes: Routes = [
         data: { title: 'Projects Portfolio' },
         canActivate: [roleGuard(['ContractorPM'])],
         loadComponent: () =>
-          import('./features/projects/presentation/pages/projects-portfolio.component').then(
-            (m) => m.ProjectsPortfolioComponent,
-          ),
+          import(
+            './features/contractor/projects-portfolio/projects-portfolio.component'
+          ).then((m) => m.ProjectsPortfolioComponent),
       },
       {
         path: 'projects/:projectId',
@@ -130,9 +130,9 @@ export const routes: Routes = [
         data: { title: 'Tenders & Direct Requests' },
         canActivate: [roleGuard(['ContractorPM'])],
         loadComponent: () =>
-          import('./features/tenders/presentation/pages/tenders-quotations.component').then(
-            (m) => m.TendersQuotationsComponent,
-          ),
+          import(
+            './features/contractor/tenders-quotations/tenders-quotations.component'
+          ).then((m) => m.TendersQuotationsComponent),
       },
       {
         path: 'ai-vault',
@@ -148,18 +148,18 @@ export const routes: Routes = [
         data: { title: 'Site Staff & Team Access' },
         canActivate: [roleGuard(['ContractorPM'])],
         loadComponent: () =>
-          import('./features/staff/presentation/pages/staff-management.component').then(
-            (m) => m.StaffManagementComponent,
-          ),
+          import(
+            './features/contractor/staff-management/staff-management.component'
+          ).then((m) => m.StaffManagementComponent),
       },
       {
         path: 'clients',
         data: { title: 'Clients Directory' },
         canActivate: [roleGuard(['ContractorPM'])],
         loadComponent: () =>
-          import('./features/clients/presentation/pages/client-directory.component').then(
-            (m) => m.ClientDirectoryComponent,
-          ),
+          import(
+            './features/contractor/client-directory/client-directory.component'
+          ).then((m) => m.ClientDirectoryComponent),
       },
       {
         path: 'notifications',
