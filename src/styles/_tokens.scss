@@ -1,0 +1,121 @@
+/* ==========================================================================
+   BuildZync Contractor & Site Operations — Design Tokens
+   Brand Palette:
+   - Primary Orange: #FF7A00 (hover #E06900, soft #FFF4E8, border #FED7AA)
+   - Secondary Navy: #1F2937 (dark #111827, light #374151, soft #F1F5F9)
+   - Accent Blue:    #00A8FF (dark #0284C7, soft #E5F6FF)
+   - Warm Stone:     #867369 (soft #F4F1EE)
+   - Slate Scale:    #0F172A .. #F8FAFC
+   ========================================================================== */
+
+:root {
+  /* Brand Primary & Accents */
+  --bz-orange: #FF7A00;
+  --bz-orange-hover: #E06900;
+  --bz-orange-soft: #FFF4E8;
+  --bz-orange-border: #FED7AA;
+
+  --bz-primary: var(--bz-orange);
+  --bz-primary-hover: var(--bz-orange-hover);
+
+  --bz-navy: #1F2937;
+  --bz-navy-dark: #111827;
+  --bz-navy-light: #374151;
+  --bz-navy-soft: #F1F5F9;
+
+  --bz-blue: #00A8FF;
+  --bz-blue-dark: #0284C7;
+  --bz-blue-soft: #E5F6FF;
+
+  --bz-stone: #867369;
+  --bz-stone-soft: #F4F1EE;
+
+  /* Slate Neutral Scale */
+  --bz-slate-900: #0F172A;
+  --bz-slate-800: #1E293B;
+  --bz-slate-700: #334155;
+  --bz-slate-600: #475569;
+  --bz-slate-500: #64748B;
+  --bz-slate-400: #94A3B8;
+  --bz-slate-200: #E2E8F0;
+  --bz-slate-100: #F1F5F9;
+  --bz-slate-50: #F8FAFC;
+
+  /* Surfaces, Borders & Text */
+  --bz-bg: #F4F7FB;
+  --bz-surface: #FFFFFF;
+  --bz-surface-muted: #F8FAFC;
+  --bz-surface-2: #F1F5F9;
+  --bz-glass: rgba(255, 255, 255, 0.88);
+  --bz-border: rgba(218, 226, 236, 0.92);
+  --bz-border-strong: #CBD5E1;
+
+  --bz-text: #0F172A;
+  --bz-text-secondary: #475569;
+  --bz-text-muted: #64748B;
+
+  /* Semantic Statuses */
+  --bz-success: #059669;
+  --bz-emerald: #10B981;
+  --bz-success-text: #065F46;
+  --bz-success-soft: #ECFDF5;
+  --bz-success-border: #A7F3D0;
+
+  --bz-warning: #D97706;
+  --bz-amber: #F59E0B;
+  --bz-warning-text: #92400E;
+  --bz-warning-soft: #FFFBEB;
+  --bz-warning-border: #FDE68A;
+
+  --bz-danger: #DC2626;
+  --bz-red: #EF4444;
+  --bz-danger-text: #991B1B;
+  --bz-danger-soft: #FEF2F2;
+  --bz-danger-border: #FECACA;
+
+  --bz-info: #2563EB;
+  --bz-info-text: #1E40AF;
+  --bz-info-soft: #EFF6FF;
+  --bz-info-border: #BFDBFE;
+
+  --bz-purple: #7C3AED;
+  --bz-purple-text: #5B21B6;
+  --bz-purple-soft: #F5F3FF;
+  --bz-purple-border: #DDD6FE;
+
+  /* Typography */
+  --bz-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --bz-font-sans: var(--bz-font);
+  --bz-font-display: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --bz-font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+
+  /* Spacing Scale (4px Base Unit) */
+  --bz-space-1: 4px;
+  --bz-space-2: 8px;
+  --bz-space-3: 12px;
+  --bz-space-4: 16px;
+  --bz-space-5: 20px;
+  --bz-space-6: 24px;
+  --bz-space-7: 28px;
+  --bz-space-8: 32px;
+
+  /* Radii */
+  --bz-radius-xs: 6px;
+  --bz-radius-sm: 10px;
+  --bz-radius-md: 14px;
+  --bz-radius-lg: 18px;
+  --bz-radius-pill: 999px;
+
+  /* Elevation Shadows */
+  --bz-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --bz-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --bz-shadow-md: 0 10px 26px -4px rgba(15, 23, 42, 0.08), 0 3px 8px rgba(15, 23, 42, 0.03);
+  --bz-shadow-lg: 0 20px 44px -8px rgba(15, 23, 42, 0.14);
+  --bz-shadow-glow: 0 10px 26px rgba(255, 122, 0, 0.28);
+
+  /* Interaction & Layout */
+  --bz-touch-min: 44px;
+  --bz-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --bz-sidebar-width: 264px;
+  --bz-topbar-height: 64px;
+}

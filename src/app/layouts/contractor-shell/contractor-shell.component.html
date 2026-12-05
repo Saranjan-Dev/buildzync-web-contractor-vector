@@ -1,0 +1,225 @@
+<div class="bz-shell">
+  @if (mobileNavOpen()) {
+    <div
+      class="bz-shell-backdrop"
+      role="presentation"
+      (click)="closeMobileNav()"
+    ></div>
+  }
+
+  <aside
+    class="bz-sidebar"
+    [class.bz-sidebar--open]="mobileNavOpen()"
+    aria-label="Primary Navigation"
+  >
+    <div class="bz-sidebar__brand">
+      <div class="bz-brand-mark" aria-hidden="true">BZ</div>
+      <div class="bz-brand-copy">
+        <span class="bz-brand-name">BuildZync</span>
+        <span class="bz-brand-role">{{ portalScopeLabel() }}</span>
+      </div>
+      <button
+        type="button"
+        class="bz-sidebar__close"
+        aria-label="Close navigation menu"
+        (click)="closeMobileNav()"
+      >
+        <app-bz-icon name="x" [size]="18" />
+      </button>
+    </div>
+
+    <nav class="bz-sidebar__nav">
+      <div class="bz-nav-group">
+        <div class="bz-nav-group__label">{{ primaryNavGroupTitle() }}</div>
+        @for (item of primaryNavItems(); track item.route) {
+          <a
+            class="bz-nav-item"
+            [routerLink]="item.route"
+            routerLinkActive="is-active"
+            (click)="closeMobileNav()"
+          >
+            <app-bz-icon [name]="item.icon" [size]="17" />
+            <span>{{ item.label }}</span>
+          </a>
+        }
+      </div>
+
+      <div class="bz-nav-group">
+        <div class="bz-nav-group__label">{{ projectJumpGroupTitle() }}</div>
+        @for (project of session.activeProjectsSummary(); track project.id) {
+          <a
+            class="bz-nav-item bz-nav-item--compact"
+            [routerLink]="projectRouteFor(project.id)"
+            routerLinkActive="is-active"
+            (click)="closeMobileNav()"
+          >
+            <app-bz-icon name="layers" [size]="15" />
+            <span class="bz-nav-item__ellipsis">{{ project.title }}</span>
+          </a>
+        } @empty {
+          <div class="bz-nav-empty">No active projects loaded</div>
+        }
+      </div>
+    </nav>
+
+    <div class="bz-sidebar__footer">
+      <div class="bz-user-chip">
+        <div class="bz-user-chip__avatar" aria-hidden="true">{{ userInitials() }}</div>
+        <div class="bz-user-chip__meta">
+          <div class="bz-user-chip__name">
+            {{ session.currentUser()?.fullName || 'Authenticated Staff' }}
+          </div>
+          <div class="bz-user-chip__role">
+            {{ session.currentUser()?.titleLabel || session.currentRole() || 'Portal User' }}
+          </div>
+        </div>
+      </div>
+
+      <div class="bz-footer-actions">
+        <a
+          class="bz-footer-btn"
+          routerLink="/contractor/settings"
+          routerLinkActive="is-active"
+          (click)="closeMobileNav()"
+        >
+          <app-bz-icon name="settings" [size]="16" />
+          <span>Settings</span>
+        </a>
+        <button
+          type="button"
+          class="bz-footer-btn bz-footer-btn--logout"
+          (click)="requestSignOut()"
+        >
+          <app-bz-icon name="log-out" [size]="16" />
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="bz-shell-main">
+    <header class="bz-topbar">
+      <div class="bz-topbar__left">
+        <button
+          type="button"
+          class="bz-menu-toggle"
+          aria-label="Open navigation menu"
+          (click)="toggleMobileNav()"
+        >
+          <app-bz-icon name="menu" [size]="20" />
+        </button>
+
+        <div class="bz-breadcrumb" aria-label="Breadcrumb">
+          <span class="bz-breadcrumb__scope">{{ portalScopeLabel() }}</span>
+          <app-bz-icon name="chevron-right" [size]="14" />
+          <span class="bz-breadcrumb__current">{{ activePageTitle() }}</span>
+        </div>
+      </div>
+
+      <div class="bz-topbar__right">
+        <label class="bz-sr-only" for="shell-project-switcher">Quick Project Switcher</label>
+        <select
+          id="shell-project-switcher"
+          class="bz-select bz-topbar__select"
+          [value]="selectedProjectId()"
+          (change)="onProjectSwitch($event)"
+        >
+          <option value="">Jump to project...</option>
+          @for (project of session.activeProjectsSummary(); track project.id) {
+            <option [value]="project.id">{{ project.title }}</option>
+          }
+        </select>
+
+        @if (session.isPm()) {
+          <a
+            class="bz-verify-pill"
+            routerLink="/contractor/verification"
+            title="Company Profile & Verification"
+          >
+            <app-bz-icon name="shield" [size]="14" />
+            <app-status-badge [status]="verificationState()" [showDot]="true" />
+          </a>
+        }
+
+        <label class="bz-sr-only" for="shell-locale-select">Language</label>
+        <select
+          id="shell-locale-select"
+          class="bz-select bz-topbar__locale"
+          [value]="session.preferredLocale()"
+          (change)="onLocaleChange($event)"
+        >
+          <option value="en">EN</option>
+          <option value="ta">தமிழ்</option>
+          <option value="si">සිංහල</option>
+        </select>
+
+        <button
+          type="button"
+          class="bz-bell-btn"
+          aria-label="Open notifications inbox"
+          (click)="openNotifDrawer()"
+        >
+          <app-bz-icon name="bell" [size]="18" />
+          @if (session.unreadNotificationCount() > 0) {
+            <span class="bz-bell-badge">{{ session.unreadNotificationCount() }}</span>
+          }
+        </button>
+      </div>
+    </header>
+
+    <main class="bz-shell-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+@if (notifDrawerOpen()) {
+  <div
+    class="bz-drawer-backdrop"
+    role="presentation"
+    (click)="closeNotifDrawer()"
+  >
+    <section
+      class="bz-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Notifications Inbox"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="bz-drawer-header">
+        <div>
+          <h2 class="bz-card-title">Notifications Inbox</h2>
+          <p class="bz-page-subtitle">Role-scoped commercial and site alerts</p>
+        </div>
+        <button
+          type="button"
+          class="bz-btn bz-btn-ghost bz-btn-sm"
+          aria-label="Close notifications drawer"
+          (click)="closeNotifDrawer()"
+        >
+          <app-bz-icon name="x" [size]="16" />
+        </button>
+      </header>
+
+      <div class="bz-drawer-body">
+        <app-empty-state
+          icon="bell"
+          title="All Caught Up"
+          description="Live notifications will populate here once connected to the BuildZync notification stream."
+          actionLabel="Open Full Notifications Center"
+          (action)="navigateToNotifications()"
+        />
+      </div>
+    </section>
+  </div>
+}
+
+<app-confirm-modal
+  [isOpen]="signOutModalOpen()"
+  title="Sign Out of BuildZync"
+  message="Your active local session tokens will be cleared and you will return to the sign-in screen."
+  confirmLabel="Sign Out"
+  variant="warning"
+  (confirmed)="confirmSignOut()"
+  (cancelled)="cancelSignOut()"
+/>

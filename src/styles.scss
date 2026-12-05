@@ -1,0 +1,432 @@
+@use './styles/tokens';
+@use './styles/shell';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bz-bg);
+  color: var(--bz-text);
+  font-family: var(--bz-font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--bz-orange);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Typography Utilities
+   ========================================================================== */
+
+.bz-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--bz-space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--bz-space-5);
+}
+
+.bz-page-title {
+  margin: 0;
+  font-family: var(--bz-font-display);
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--bz-slate-900);
+  line-height: 1.25;
+}
+
+.bz-page-subtitle {
+  margin: var(--bz-space-1) 0 0;
+  font-size: 0.8125rem;
+  color: var(--bz-text-secondary);
+}
+
+.bz-card-title {
+  margin: 0;
+  font-family: var(--bz-font-display);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--bz-slate-900);
+}
+
+.bz-kpi-value {
+  font-family: var(--bz-font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--bz-slate-900);
+  letter-spacing: -0.02em;
+}
+
+.bz-money {
+  font-family: var(--bz-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Surfaces & Layout Grids
+   ========================================================================== */
+
+.bz-card {
+  background: var(--bz-surface);
+  border: 1px solid var(--bz-border);
+  border-radius: var(--bz-radius-md);
+  padding: var(--bz-space-5);
+  box-shadow: var(--bz-shadow-sm);
+}
+
+.bz-card-compact {
+  background: var(--bz-surface);
+  border: 1px solid var(--bz-border);
+  border-radius: var(--bz-radius-sm);
+  padding: var(--bz-space-4);
+  box-shadow: var(--bz-shadow-xs);
+}
+
+.bz-kpi-card {
+  background: var(--bz-surface);
+  border: 1px solid var(--bz-border);
+  border-top: 3px solid var(--bz-orange);
+  border-radius: var(--bz-radius-md);
+  padding: var(--bz-space-4) var(--bz-space-5);
+  box-shadow: var(--bz-shadow-sm);
+}
+
+.bz-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bz-space-4);
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bz-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--bz-space-4);
+
+  @media (max-width: 1120px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 700px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
+
+.bz-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bz-space-2);
+  padding: 8px 14px;
+  min-height: 36px;
+  border-radius: var(--bz-radius-xs);
+  border: 1px solid transparent;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms var(--bz-ease), border-color 150ms var(--bz-ease),
+    box-shadow 150ms var(--bz-ease), transform 120ms var(--bz-ease);
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+}
+
+.bz-btn-sm {
+  padding: 5px 10px;
+  min-height: 30px;
+  font-size: 0.75rem;
+}
+
+.bz-btn-primary {
+  background: var(--bz-orange);
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background: var(--bz-orange-hover);
+    box-shadow: var(--bz-shadow-glow);
+  }
+}
+
+.bz-btn-secondary {
+  background: var(--bz-surface);
+  border-color: var(--bz-slate-200);
+  color: var(--bz-slate-900);
+
+  &:hover:not(:disabled) {
+    background: var(--bz-slate-50);
+    border-color: var(--bz-border-strong);
+  }
+}
+
+.bz-btn-success {
+  background: var(--bz-emerald);
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background: var(--bz-success);
+  }
+}
+
+.bz-btn-danger {
+  background: var(--bz-danger-soft);
+  border-color: var(--bz-danger-border);
+  color: var(--bz-danger);
+
+  &:hover:not(:disabled) {
+    background: #fee2e2;
+  }
+}
+
+.bz-btn-ghost {
+  background: transparent;
+  color: var(--bz-text-secondary);
+
+  &:hover:not(:disabled) {
+    background: var(--bz-slate-100);
+    color: var(--bz-slate-900);
+  }
+}
+
+/* ==========================================================================
+   Form Controls
+   ========================================================================== */
+
+.bz-label {
+  display: block;
+  margin-bottom: var(--bz-space-1);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--bz-slate-700);
+}
+
+.bz-input,
+.bz-select,
+.bz-textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--bz-border-strong);
+  border-radius: var(--bz-radius-xs);
+  background: var(--bz-surface);
+  color: var(--bz-text);
+  font-size: 0.8125rem;
+  transition: border-color 150ms var(--bz-ease), box-shadow 150ms var(--bz-ease);
+
+  &::placeholder {
+    color: var(--bz-slate-400);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--bz-orange);
+    box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.16);
+  }
+
+  &:disabled {
+    background: var(--bz-slate-100);
+    color: var(--bz-slate-400);
+    cursor: not-allowed;
+  }
+}
+
+/* ==========================================================================
+   Banners, Tables & Filter Pills
+   ========================================================================== */
+
+.bz-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--bz-space-3);
+  padding: var(--bz-space-3) var(--bz-space-4);
+  border-radius: var(--bz-radius-sm);
+  border: 1px solid var(--bz-border);
+  font-size: 0.8125rem;
+
+  &--info {
+    background: var(--bz-info-soft);
+    border-color: var(--bz-info-border);
+    color: var(--bz-info-text);
+  }
+
+  &--warning {
+    background: var(--bz-warning-soft);
+    border-color: var(--bz-warning-border);
+    color: var(--bz-warning-text);
+  }
+
+  &--danger {
+    background: var(--bz-danger-soft);
+    border-color: var(--bz-danger-border);
+    color: var(--bz-danger-text);
+  }
+
+  &--success {
+    background: var(--bz-success-soft);
+    border-color: var(--bz-success-border);
+    color: var(--bz-success-text);
+  }
+}
+
+.bz-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+
+  thead th {
+    background: var(--bz-slate-100);
+    color: var(--bz-slate-600);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--bz-slate-200);
+  }
+
+  tbody td {
+    padding: 12px;
+    border-bottom: 1px solid var(--bz-slate-200);
+    color: var(--bz-text);
+    vertical-align: middle;
+  }
+
+  tbody tr:hover {
+    background: var(--bz-slate-50);
+  }
+}
+
+.bz-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bz-space-2);
+}
+
+.bz-pill-btn {
+  padding: 6px 12px;
+  border-radius: var(--bz-radius-pill);
+  border: 1px solid var(--bz-slate-200);
+  background: var(--bz-surface);
+  color: var(--bz-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 140ms var(--bz-ease);
+
+  &:hover {
+    border-color: var(--bz-border-strong);
+    color: var(--bz-slate-900);
+  }
+
+  &.active {
+    background: var(--bz-slate-900);
+    border-color: var(--bz-slate-900);
+    color: #ffffff;
+  }
+}
+
+/* ==========================================================================
+   Slide-Over Drawers & Modals
+   ========================================================================== */
+
+.bz-drawer-backdrop,
+.bz-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.48);
+  backdrop-filter: blur(4px);
+  z-index: 1200;
+  display: flex;
+}
+
+.bz-drawer-backdrop {
+  justify-content: flex-end;
+}
+
+.bz-drawer {
+  width: min(520px, 100vw);
+  height: 100vh;
+  background: var(--bz-surface);
+  box-shadow: var(--bz-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bz-drawer-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--bz-space-4) var(--bz-space-5);
+  border-bottom: 1px solid var(--bz-slate-200);
+}
+
+.bz-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--bz-space-5);
+}
+
+.bz-modal-backdrop {
+  align-items: center;
+  justify-content: center;
+  padding: var(--bz-space-4);
+}
+
+.bz-modal {
+  width: min(500px, 96vw);
+  max-height: 88vh;
+  background: var(--bz-surface);
+  border-radius: var(--bz-radius-lg);
+  box-shadow: var(--bz-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bz-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
